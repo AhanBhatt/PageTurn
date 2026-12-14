@@ -25,13 +25,22 @@ class Figure:
             f'<title id="title">{escape(title)}</title><desc id="desc">{escape(subtitle)}</desc>',
             f'<rect width="1160" height="{height}" fill="{PAPER}"/>',
         ]
-        self.text(40, 57, title, 38, family="Georgia, serif")
+        self.text(40, 57, title, 38, family="Georgia,Noto Serif,DejaVu Serif,serif")
         self.text(40, 97, subtitle, 20, SLATE)
-        self.text(1120, 47, "ENV-01", 18, SLATE, "end", family="monospace")
+        self.text(1120, 47, "ENV-01", 18, SLATE, "end", family="DejaVu Sans Mono,monospace")
         self.line(40, 121, 1120, 121)
 
     def text(
-        self, x, y, label, size=19, color=INK, anchor="start", *, weight=400, family="Arial, sans-serif"
+        self,
+        x,
+        y,
+        label,
+        size=19,
+        color=INK,
+        anchor="start",
+        *,
+        weight=400,
+        family="Inter,Segoe UI,DejaVu Sans,sans-serif",
     ):
         self.body.append(
             f'<text x="{x:.2f}" y="{y:.2f}" font-family="{family}" font-size="{size}" '
@@ -71,7 +80,7 @@ def latency(summary, out):
 
     fig = Figure(
         "Decode latency across the held-out suite",
-        "Qwen2.5-1.5B  /  PageTurn INT8 vs fastest FlashInfer BF16 mode  /  Change in ms per step",
+        "Qwen2.5-1.5B  /  PageTurn INT8 vs fastest FlashInfer BF16 mode  /  Relative change per step",
         810,
     )
     fig.text(40, 161, "Batch", 18, SLATE)

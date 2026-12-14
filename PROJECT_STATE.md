@@ -16,6 +16,8 @@ The clean checkout is under `artifacts/results/v11-clean`. The receipt records a
 
 The clean run has passed all 99 CPU and 92 GPU tests, both sanitizer tools, both CLI generation checks, maximum-context dispatch reconstruction, profiler sampling, the paired matrix, bootstrap statistics and the graph ablation. The [1,440 paired observations](artifacts/v1.1/results/comparison/rounds.jsonl) and [summary](artifacts/v1.1/summary.json) cover all configurations without unsupported rows. Across the eight held-out Qwen workloads, mean latency by geometric ratio fell 13.15% for the cache and 1.06% for the model relative to the fastest of three BF16 modes. SmolLM2 full-model latency rose 0.93%. All seven warmed one-layer workloads favored FlashInfer in both launch modes. [Measured ratios and confidence intervals](docs/media/latency.svg).
 
+All 466 isolated fixtures passed with 5,358 operation measurements. In 462 hot fixtures, PageTurn won 132 median comparisons against the preplanned BF16 tensor-core control for combined append, attention and any seal. Both backends completed all 13 fixed 256-output generation workloads. The 512 MiB capacity run admitted four requests at 124.07 outputs/s against two at 81.00 outputs/s with BF16. [Measured memory by prompt](docs/media/memory.svg) distinguishes live cache and peak PyTorch allocation.
+
 ## Remaining gates
 
 Complete the full GPU workflow, audit the ledger and measured records, verify fresh video and screenshots, publish the portable archive and report, then check the public tag, CI and release assets. The original hardware-specific evidence remains separate.
