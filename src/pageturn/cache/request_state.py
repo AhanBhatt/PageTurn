@@ -3,8 +3,10 @@
 from collections.abc import Hashable
 from dataclasses import dataclass
 
+from pageturn.geometry import MAX_CONTEXT
+
 PAGE_SIZE = 64
-MAX_LENGTH = 32_768
+MAX_LENGTH = MAX_CONTEXT
 MAX_SLOTS = 8
 
 

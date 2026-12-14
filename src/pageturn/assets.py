@@ -8,7 +8,9 @@ from pathlib import Path
 
 ASSET_LOCK = Path("artifacts/assets.json")
 MODEL_PATH = Path("assets/model")
+MODEL_PATHS = {"qwen": MODEL_PATH, "smollm2": Path("assets/smollm2")}
 DATASET_PATH = Path("assets/wikitext2")
+# Inputs to the historical Qwen lock refresh script.
 MODEL_FILES = (
     "config.json",
     "generation_config.json",
@@ -25,8 +27,15 @@ def sha256(path: Path) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def read_lock() -> dict:
+def read_lock(model: str = "qwen") -> dict:
+    if model not in MODEL_PATHS:
+        raise ValueError(f"Unknown model {model!r}. Choose from {tuple(MODEL_PATHS)}")
     lock = json.loads(ASSET_LOCK.read_text(encoding="utf-8"))
+    if model != "qwen":
+        override = json.loads(ASSET_LOCK.with_name(f"assets-{model}.json").read_text(encoding="utf-8"))
+        if set(override) != {"model_id", "model_revision", "model_sha256"}:
+            raise ValueError(f"Invalid model lock for {model}")
+        lock.update(override)
     for key in ("model_revision", "dataset_revision", "ruler_revision"):
         revision = lock[key]
         if len(revision) != 40 or any(c not in "0123456789abcdef" for c in revision):
@@ -53,19 +62,20 @@ def verify_hashes(root: Path, expected: dict[str, str]) -> dict[str, str]:
     return measured
 
 
-def download_assets(*, model_only: bool = False) -> dict:
+def download_assets(*, model_only: bool = False, model: str = "qwen") -> dict:
     from huggingface_hub import snapshot_download
 
-    lock = read_lock()
+    lock = read_lock(model)
+    model_path = MODEL_PATHS[model]
     snapshot_download(
         lock["model_id"],
         revision=lock["model_revision"],
-        local_dir=MODEL_PATH,
-        allow_patterns=[*MODEL_FILES, "model.safetensors"],
+        local_dir=model_path,
+        allow_patterns=list(lock["model_sha256"]),
     )
-    model_hashes = verify_hashes(MODEL_PATH, lock["model_sha256"])
-    if not (MODEL_PATH / "model.safetensors").is_file():
-        raise FileNotFoundError(MODEL_PATH / "model.safetensors")
+    model_hashes = verify_hashes(model_path, lock["model_sha256"])
+    if "model.safetensors" not in model_hashes:
+        raise ValueError("The lock must include model.safetensors")
     receipt = {"lock": lock, "model_sha256": model_hashes}
     if not model_only:
         from datasets import load_dataset, load_from_disk
@@ -93,5 +103,6 @@ def download_assets(*, model_only: bool = False) -> dict:
         if revision != lock["ruler_revision"]:
             raise ValueError("RULER revision does not match the asset lock")
         receipt["ruler_sha256"] = verify_hashes(ruler, lock["ruler_sha256"])
-    write_json(Path("assets/download-receipt.json"), receipt)
+    suffix = "" if model == "qwen" else f"-{model}"
+    write_json(Path(f"assets/download-receipt{suffix}.json"), receipt)
     return receipt

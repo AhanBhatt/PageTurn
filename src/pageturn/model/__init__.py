@@ -1,1 +1,1 @@
-"""The pinned Qwen2.5 runner and generation loop."""
+"""Model-specific bindings and shared decoder loop."""

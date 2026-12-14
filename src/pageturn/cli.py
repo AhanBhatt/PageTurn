@@ -8,7 +8,7 @@ from dataclasses import asdict
 from pathlib import Path
 from statistics import median
 
-from pageturn.assets import MODEL_PATH, download_assets, write_json
+from pageturn.assets import MODEL_PATHS, download_assets, write_json
 from pageturn.runs import record, run_directory, write_summary
 
 
@@ -23,6 +23,8 @@ def parser() -> argparse.ArgumentParser:
     tests = commands.add_parser("test")
     tests.add_argument("--suite", required=True, choices=["cpu", "gpu"])
     gen = commands.add_parser("generate")
+    for item in (assets, gen):
+        item.add_argument("--model", choices=tuple(MODEL_PATHS), default="qwen")
     gen.add_argument(
         "--backend",
         default="pageturn-int8",
@@ -34,7 +36,7 @@ def parser() -> argparse.ArgumentParser:
             "hf-reference",
         ],
     )
-    gen.add_argument("--prompt", required=True, action="append", help="Repeat for batch sizes 2, 4 or 8")
+    gen.add_argument("--prompt", required=True, action="append", help="Repeat for up to eight prompts")
     gen.add_argument("--max-new-tokens", type=int, default=128)
     gen.add_argument("--cache-budget-mib", type=int, default=1024)
     data = commands.add_parser("data")
@@ -69,9 +71,9 @@ def _generate(args, path: Path, manifest: dict) -> None:
     from pageturn.backends import make_backend
     from pageturn.model.generation import generate
     from pageturn.model.loader import load_model
-    from pageturn.model.qwen2_runner import Qwen2Runner
+    from pageturn.model.runner import DecoderRunner
 
-    loaded = load_model(MODEL_PATH)
+    loaded = load_model(model=args.model)
     prompts = [loaded.encode_prompt(p) for p in args.prompt]
     if args.backend == "hf-reference":
         import torch
@@ -93,14 +95,20 @@ def _generate(args, path: Path, manifest: dict) -> None:
         record(path / "raw.jsonl", {"backend": args.backend, "tokens": ids, "text": text})
         print(text)
         return
-    backend = make_backend(args.backend, args.cache_budget_mib * 2**20, device=loaded.device)
+    backend = make_backend(
+        args.backend, args.cache_budget_mib * 2**20, device=loaded.device, geometry=loaded.geometry
+    )
     events = []
-    result = generate(Qwen2Runner(loaded, backend), prompts, args.max_new_tokens, on_event=events.append)
+    result = generate(DecoderRunner(loaded, backend), prompts, args.max_new_tokens, on_event=events.append)
     with (path / "raw.jsonl").open("w") as f:
         for event in events:
             print(json.dumps({"run_id": path.name, "config_hash": manifest["config_hash"], **event}), file=f)
-    write_json(path / "generation.json", {"prompts": prompts, "backend": args.backend, **asdict(result)})
+    write_json(path / "generation.json", {
+        "model": args.model, "geometry": asdict(loaded.geometry), "prompts": prompts,
+        "backend": args.backend, **asdict(result),
+    })
     summary = {
+        "model": args.model,
         "backend": args.backend,
         "batch": len(prompts),
         "input_tokens": sum(map(len, prompts)),
@@ -129,7 +137,7 @@ def main(argv=None) -> int:
     params = {k: v for k, v in vars(args).items() if k != "run_dir"}
     with run_directory(category, params, getattr(args, "run_dir", None)) as (path, manifest):
         if cmd == "assets":
-            record(path / "raw.jsonl", download_assets(model_only=args.model_only))
+            record(path / "raw.jsonl", download_assets(model_only=args.model_only, model=args.model))
         elif cmd == "doctor":
             from pageturn.doctor import doctor
 

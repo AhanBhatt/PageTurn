@@ -61,7 +61,7 @@ def environment() -> dict:
 def source_hashes() -> dict[str, str]:
     """Fingerprint executable inputs even if a checkout has local changes."""
     root = Path(__file__).resolve().parent
-    files = [root / f for f in ("__init__.py", "assets.py", "runs.py", "cli.py")]
+    files = [root / f for f in ("__init__.py", "assets.py", "runs.py", "cli.py", "geometry.py")]
     for module in ("backends", "cache", "model", "kernels", "eval", "bench"):
         files.extend(sorted((root / module).rglob("*.py")))
     return {path.relative_to(root).as_posix(): sha256(path) for path in files}
@@ -101,12 +101,13 @@ def run_directory(category: str, params: dict, resume: Path | None = None):
         "dirty": bool(command_output("git", "status", "--porcelain")),
         "environment": env,
         "environment_fingerprint": fingerprint(env),
-        "assets": read_lock(),
+        "assets": read_lock(config.get("model") or "qwen"),
         "status": "running",
         "source_hashes": source_hashes(),
         "input_hashes": {
             str(p): sha256(p)
-            for p in map(Path, ("configs/dispatch.json", "configs/model.yaml", "requirements.lock"))
+            for p in map(Path, ("configs/dispatch.json", "configs/dispatch_v11.json", "configs/model.yaml",
+                                "requirements.lock", "artifacts/assets-smollm2.json"))
             if p.exists()
         },
     }

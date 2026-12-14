@@ -2,6 +2,8 @@
 
 import torch
 
+from pageturn.geometry import QWEN, Geometry
+
 from .flashinfer_bf16 import BYTES_PER_PAGE as BF16_BYTES_PER_PAGE
 from .flashinfer_bf16 import DEFAULT_WORKSPACE_BYTES, FlashInferBF16Backend
 
@@ -27,9 +29,15 @@ class FlashInferFP8Backend(FlashInferBF16Backend):
         *,
         device: str | torch.device = "cuda",
         workspace_bytes: int = DEFAULT_WORKSPACE_BYTES,
+        geometry: Geometry = QWEN,
+        reuse_plan: bool = True,
+        fixed_split_size: int | None = None,
+        disable_split_kv: bool = False,
     ) -> None:
         super().__init__(
             cache_budget_bytes, device=device, tensor_cores=True, workspace_bytes=workspace_bytes,
+            geometry=geometry,
+            reuse_plan=reuse_plan, fixed_split_size=fixed_split_size, disable_split_kv=disable_split_kv,
         )
 
     def memory_stats(self) -> dict:

@@ -6,8 +6,7 @@ from time import perf_counter
 
 import torch
 
-from pageturn.model.loader import MAX_LENGTH
-from pageturn.model.qwen2_runner import Qwen2Runner
+from pageturn.model.runner import DecoderRunner
 
 
 @dataclass(frozen=True)
@@ -31,7 +30,7 @@ class GenerationResult:
 
 @torch.inference_mode()
 def generate(
-    runner: Qwen2Runner,
+    runner: DecoderRunner,
     prompts: Sequence[Sequence[int]],
     max_new_tokens: int,
     *,
@@ -57,12 +56,13 @@ def generate(
     ):
         raise ValueError("Teacher forcing requires a full continuation per prompt and stop_at_eos=False")
     vocab_size = runner.loaded.model.config.vocab_size
+    max_length = runner.loaded.geometry.max_length
     for prompt in prompts:
-        if not 1 <= len(prompt) <= MAX_LENGTH - max_new_tokens:
-            raise ValueError(f"Prompt and output must fit the {MAX_LENGTH}-token model limit")
+        if not 1 <= len(prompt) <= max_length - max_new_tokens:
+            raise ValueError(f"Prompt and output must fit the {max_length}-token model limit")
     for row in (*prompts, *(continuations or ())):
         if any(token < 0 or token >= vocab_size for token in row):
-            raise ValueError("Token outside the Qwen2 vocabulary")
+            raise ValueError("Token outside the model vocabulary")
     backend = runner.backend
     device = runner.loaded.device
     eos = runner.loaded.eos_token_ids if stop_at_eos else ()

@@ -12,7 +12,7 @@ import triton.language as tl
 
 from pageturn.assets import MODEL_PATH, read_lock, verify_hashes, write_json
 
-ENVIRONMENT = Path("artifacts/environment")
+ENVIRONMENT = Path("artifacts/results/environment")
 
 
 @triton.jit
@@ -125,8 +125,19 @@ def doctor(*, kernels_only: bool = False) -> dict:
             free_bytes=free,
             l2_bytes=getattr(props, "L2_cache_size", None),
         )
-        if report["sm"] != "120":
-            raise RuntimeError(f"Expected SM120, found SM{report['sm']}")
+        if props.major < 8 or not torch.cuda.is_bf16_supported(including_emulation=False):
+            raise RuntimeError("The mixed cache requires native CUDA BF16 support")
+        from pageturn.geometry import QWEN, SMOLLM2
+        from pageturn.kernels.dispatch import DecodeDispatch, profile_key
+
+        report["profile_key"] = profile_key(torch.device("cuda"))
+        for name, g in (("qwen", QWEN), ("smollm2", SMOLLM2)):
+            dispatch = DecodeDispatch(
+                torch.device("cuda"), query_heads=g.num_query_heads, kv_heads=g.num_kv_heads,
+                head_dim=g.head_dim, max_length=g.max_length,
+            )
+            choice, fallback = dispatch.pick(1, g.max_length)
+            report[f"{name}_limit_schedule"] = {**choice._asdict(), "generated": fallback}
         torch.manual_seed(17)
         a, b = torch.randn(2, 64, 64).bfloat16().unbind()
         report["bf16_matmul"] = _compare(a.cuda() @ b.cuda(), (a.float() @ b.float()).bfloat16())

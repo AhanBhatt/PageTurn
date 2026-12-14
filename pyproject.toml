@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pageturn"
-version = "1.0.1"
-description = "Mixed INT8/BF16 paged decode attention on SM120"
+version = "1.1.0"
+description = "Compressed KV caching and GPU paged attention for LLM inference"
 requires-python = ">=3.12,<3.13"
 license = "Apache-2.0"
 dependencies = [
@@ -36,7 +36,7 @@ pageturn = "pageturn.cli:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["gpu: requires a CUDA GPU", "model: requires the pinned Qwen model"]
+markers = ["gpu: requires a CUDA GPU", "model: requires pinned model assets"]
 
 [tool.ruff]
 line-length = 110

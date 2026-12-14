@@ -8,6 +8,7 @@ from time import perf_counter
 import torch
 from flashinfer import BatchDecodeWithPagedKVCacheWrapper
 
+from pageturn.backends import FIXED_METADATA_BYTES, INDEX_BYTES
 from pageturn.backends.base import (
     MAX_REQUESTS,
     PAGE_SIZE,
@@ -18,17 +19,12 @@ from pageturn.backends.base import (
     cuda_device,
 )
 from pageturn.cache.page_pool import CapacityError, PageAllocator
+from pageturn.geometry import QWEN, Geometry
 from pageturn.kernels.append import append_tail, copy_prefill_pages
-from pageturn.model.loader import HEAD_DIM, MAX_LENGTH, NUM_KV_HEADS, NUM_LAYERS, NUM_QUERY_HEADS
 
 DEFAULT_WORKSPACE_BYTES = 128 * 2**20
-INDEX_BYTES = 4
-BYTES_PER_TOKEN = NUM_LAYERS * 2 * NUM_KV_HEADS * HEAD_DIM * 2
+BYTES_PER_TOKEN = QWEN.bf16_bytes_per_token
 BYTES_PER_PAGE = PAGE_SIZE * BYTES_PER_TOKEN
-
-# Upper bound for the current plan's qo/kv indptr, last-page lengths, and BF16
-# append indices/offsets, excluding one page index per in-use page.
-FIXED_METADATA_BYTES = INDEX_BYTES * (5 * MAX_REQUESTS + 2)
 
 
 @dataclass
@@ -61,18 +57,33 @@ class FlashInferBF16Backend(AttentionBackend):
         device: str | torch.device = "cuda",
         tensor_cores: bool = True,
         workspace_bytes: int = DEFAULT_WORKSPACE_BYTES,
+        geometry: Geometry = QWEN,
+        reuse_plan: bool = True,
+        fixed_split_size: int | None = None,
+        disable_split_kv: bool = False,
     ):
+        if (fixed_split_size is not None or disable_split_kv) and not tensor_cores:
+            raise ValueError("FlashInfer split controls require tensor cores")
+        if fixed_split_size is not None and (fixed_split_size <= 0 or disable_split_kv):
+            raise ValueError("fixed_split_size requires positive pages and enabled KV splitting")
         self.device = cuda_device(device)
+        self.geometry = geometry
         self.tensor_cores = tensor_cores
+        self.reuse_plan = reuse_plan
+        self.fixed_split_size = fixed_split_size
+        self.disable_split_kv = disable_split_kv
+        self._plan_key = None
+        self._plans = 0
+        self._plan_hits = 0
         self._k_inv_scale = 1.0 if self.k_scale is None else 1.0 / self.k_scale
         self._v_inv_scale = 1.0 if self.v_scale is None else 1.0 / self.v_scale
         self._stream = torch.cuda.current_stream(self.device)
         self._plan_source_consumed = torch.cuda.Event()
-        self._bytes_per_token = NUM_LAYERS * 2 * NUM_KV_HEADS * HEAD_DIM * self.kv_dtype.itemsize
+        self._bytes_per_token = geometry.bf16_bytes_per_token * self.kv_dtype.itemsize // 2
         self._bytes_per_page = PAGE_SIZE * self._bytes_per_token
         self._page_capacity = min(
             (cache_budget_bytes - FIXED_METADATA_BYTES) // (self._bytes_per_page + INDEX_BYTES),
-            MAX_REQUESTS * (MAX_LENGTH // PAGE_SIZE),
+            MAX_REQUESTS * ceil(geometry.max_length / PAGE_SIZE),
         )
         if self._page_capacity < 1:
             raise CapacityError(f"The {self.name} cache budget cannot fit even one page")
@@ -91,9 +102,12 @@ class FlashInferBF16Backend(AttentionBackend):
             + workspace_bytes
             + 8 * 2**20,
         )
-        shape = (NUM_LAYERS, self._page_capacity, NUM_KV_HEADS, PAGE_SIZE, HEAD_DIM)
+        shape = (
+            geometry.num_layers, self._page_capacity, geometry.num_kv_heads, PAGE_SIZE, geometry.head_dim
+        )
         self._k_pages = torch.empty(shape, dtype=self.kv_dtype, device=self.device)
         self._v_pages = torch.empty_like(self._k_pages)
+        self._layers = tuple(zip(self._k_pages.unbind(), self._v_pages.unbind(), strict=True))
         workspace = torch.zeros(workspace_bytes, dtype=torch.uint8, device=self.device)
         self._wrapper = BatchDecodeWithPagedKVCacheWrapper(
             workspace, kv_layout="HND", use_tensor_cores=tensor_cores, backend=self.wrapper_backend
@@ -112,8 +126,8 @@ class FlashInferBF16Backend(AttentionBackend):
     def reserve(self, request_id: RequestId, prompt_length: int, max_new_tokens: int) -> None:
         self._check_boundary()
         length_limit = prompt_length + max_new_tokens
-        if not 1 <= prompt_length <= length_limit <= MAX_LENGTH:
-            raise ValueError(f"Request lengths must fit the {MAX_LENGTH}-token model limit")
+        if not 1 <= prompt_length <= length_limit <= self.geometry.max_length:
+            raise ValueError(f"Request lengths must fit the {self.geometry.max_length}-token model limit")
         if len(self._requests) >= MAX_REQUESTS:
             raise CapacityError(f"The BF16 cache supports at most {MAX_REQUESTS} requests")
         pages = self._allocator.reserve(request_id, ceil(length_limit / PAGE_SIZE))
@@ -126,6 +140,7 @@ class FlashInferBF16Backend(AttentionBackend):
         request = self._requests[request_id]
         if len(k) != request.prompt_length - 1 or request.prefilled:
             raise ValueError("Prefill requires exactly the prompt prefix and a fresh request")
+        self._validate_kv(k, v, len(q))
         output = causal_prefill(q, k, v)
         if request_id not in self._prefill_pages:
             pages = request.pages[: ceil(len(k) / PAGE_SIZE)]
@@ -152,13 +167,12 @@ class FlashInferBF16Backend(AttentionBackend):
 
     def begin_step(self, request_ids: Sequence[RequestId]) -> tuple[int, ...]:
         self._check_boundary()
+        plan_start = perf_counter()
         request_ids = tuple(request_ids)
         if not request_ids or len(set(request_ids)) != len(request_ids):
             raise ValueError("A BF16 step needs unique active requests")
         requests = [self._requests[request_id] for request_id in request_ids]
-        indptr = [0]
-        last_page_len = []
-        page_ids = []
+        page_counts = []
         current_pages = []
         offsets = []
         positions = []
@@ -166,19 +180,42 @@ class FlashInferBF16Backend(AttentionBackend):
             if not request.prefilled or request.length >= request.token_limit:
                 raise ValueError("BF16 request is not ready or has reached its reserved token limit")
             page, offset = divmod(request.length, PAGE_SIZE)
-            page_ids.extend(request.pages[: page + 1])
-            indptr.append(len(page_ids))
-            last_page_len.append(offset + 1)
+            page_counts.append(page + 1)
             current_pages.append(request.pages[page])
             offsets.append(offset)
             positions.append(request.length)
 
-        # FlashInfer uses the CPU length metadata for planning, and owns the
-        # device copies. Fresh pageable tensors avoid reusing async staging.
+        # FlashInfer 0.7.7 FA2 plans use the page counts (indptr), not partial
+        # page occupancy. Its run() reads the last-page lengths on the device.
+        # Releasing any request invalidates the physical-page mapping.
+        key = (request_ids, tuple(page_counts))
+        host = torch.tensor(
+            (current_pages, offsets, [offset + 1 for offset in offsets]),
+            dtype=torch.int32, device="cpu", pin_memory=True,
+        )
+        if self.reuse_plan and self._plan_key == key:
+            self._wrapper._paged_kv_last_page_len_buf.copy_(host[2], non_blocking=True)
+            self._plan_hits += 1
+        else:
+            self._plan_key = None
+            self._plan(requests, page_counts, host[2])
+            if self._algorithm == "fa2":
+                self._plan_key = key
+        append_indices = host[:2].to(self.device, non_blocking=True)
+        self._pending = _Step(request_ids, *append_indices.unbind())
+        self._last_plan_ms = (perf_counter() - plan_start) * 1000
+        return tuple(positions)
+
+    def _plan(self, requests: list[_Request], page_counts: list[int], last_page_len: torch.Tensor):
+        indptr = [0]
+        page_ids = []
+        for request, count in zip(requests, page_counts, strict=True):
+            page_ids.extend(request.pages[:count])
+            indptr.append(len(page_ids))
+
         def host_metadata(values):
             return torch.tensor(values, dtype=torch.int32, device="cpu")
 
-        plan_start = perf_counter()
         # The wrapper writes a persistent pinned workspace, then enqueues an
         # H2D copy from it. Wait only for the previous plan copy before the
         # next CPU plan can reuse the workspace.
@@ -188,27 +225,23 @@ class FlashInferBF16Backend(AttentionBackend):
             self._wrapper.plan(
                 host_metadata(indptr),
                 host_metadata(page_ids),
-                host_metadata(last_page_len),
-                NUM_QUERY_HEADS,
-                NUM_KV_HEADS,
-                HEAD_DIM,
+                last_page_len,
+                self.geometry.num_query_heads,
+                self.geometry.num_kv_heads,
+                self.geometry.head_dim,
                 PAGE_SIZE,
                 pos_encoding_mode="NONE",
-                sm_scale=HEAD_DIM**-0.5,
+                sm_scale=self.geometry.head_dim**-0.5,
                 q_data_type=torch.bfloat16,
                 kv_data_type=self.kv_dtype,
+                fixed_split_size=self.fixed_split_size,
+                disable_split_kv=self.disable_split_kv,
             )
         finally:
             self._plan_source_consumed.record(self._stream)
-        self._last_plan_ms = (perf_counter() - plan_start) * 1000
+        self._plans += 1
         self._algorithm = self._wrapper.resolved_backend
         self._metadata_bytes = INDEX_BYTES * (len(page_ids) + 2 * len(indptr) + len(last_page_len))
-        self._pending = _Step(
-            request_ids,
-            host_metadata(current_pages).to(self.device, non_blocking=True),
-            host_metadata(offsets).to(self.device, non_blocking=True),
-        )
-        return tuple(positions)
 
     def _step(self) -> _Step:
         self._check_stream()
@@ -218,9 +251,9 @@ class FlashInferBF16Backend(AttentionBackend):
 
     def append(self, layer: int, k: torch.Tensor, v: torch.Tensor) -> None:
         step = self._step()
+        self._validate_kv(k, v, len(step.request_ids))
         append_tail(
-            self._k_pages[layer],
-            self._v_pages[layer],
+            *self._layers[layer],
             k,
             v,
             step.pages,
@@ -230,10 +263,10 @@ class FlashInferBF16Backend(AttentionBackend):
         )
 
     def decode(self, layer: int, q: torch.Tensor) -> torch.Tensor:
-        self._step()
+        self._validate_query(q, len(self._step().request_ids))
         return self._wrapper.run(
             q,
-            (self._k_pages[layer], self._v_pages[layer]),
+            self._layers[layer],
             k_scale=self.k_scale,
             v_scale=self.v_scale,
         )
@@ -253,6 +286,7 @@ class FlashInferBF16Backend(AttentionBackend):
 
     def release(self, request_id: RequestId) -> None:
         self._check_boundary()
+        self._plan_key = None
         self._allocator.release(request_id)
         del self._requests[request_id]
         self._prefill_pages.pop(request_id, None)
@@ -275,6 +309,10 @@ class FlashInferBF16Backend(AttentionBackend):
             "torch_reserved_bytes": torch.cuda.memory_reserved(self.device),
             "algorithm": self._algorithm,
             "tensor_cores": self.tensor_cores,
+            "plans": self._plans,
+            "plan_reuses": self._plan_hits,
+            "fixed_split_size": self.fixed_split_size,
+            "disable_split_kv": self.disable_split_kv,
         }
 
     def request_stats(self, request_id: RequestId, *, include_page_ids: bool = False) -> dict:

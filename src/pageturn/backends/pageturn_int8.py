@@ -1,4 +1,4 @@
-"""PageTurn's mixed INT8/BF16 backend for the Qwen2 runner."""
+"""PageTurn's mixed INT8/BF16 backend."""
 
 from collections.abc import Sequence
 
@@ -6,13 +6,13 @@ import torch
 
 from pageturn.cache.page_pool import CacheLayout, PagePool, Step
 from pageturn.cache.reference import attention, gather_history
-from pageturn.cache.request_state import MAX_LENGTH
+from pageturn.geometry import QWEN, Geometry
 from pageturn.kernels.append import append_tail, copy_prefill_tail
 from pageturn.kernels.decode import decode as decode_mixed
 from pageturn.kernels.dispatch import DEFAULT_CHOICE, DecodeDispatch
 from pageturn.kernels.seal import pack_pages, seal_pages
 
-from .base import MAX_REQUESTS, AttentionBackend, RequestId, causal_prefill, check_capacity, cuda_device
+from .base import AttentionBackend, RequestId, causal_prefill, check_capacity, cuda_device
 
 
 class PageTurnBackend(AttentionBackend):
@@ -21,20 +21,39 @@ class PageTurnBackend(AttentionBackend):
     def __init__(
         self, cache_budget_bytes: int, *, device: torch.device | str = "cuda",
         reference: bool = False,
+        geometry: Geometry = QWEN,
     ) -> None:
         self.device = cuda_device(device)
-        layout = CacheLayout(MAX_REQUESTS, 28, 2, 128, MAX_LENGTH)
+        self.geometry = geometry
+        layout = CacheLayout.from_geometry(geometry)
         num_pages = layout.page_capacity(cache_budget_bytes)
         pool_bytes = num_pages * layout.page_bytes + layout.tail_bytes + layout.metadata_bytes
         check_capacity(self.device, pool_bytes)
-        self.pool = PagePool(num_pages, device=self.device)
+        self.pool = PagePool(
+            num_pages, device=self.device, num_layers=geometry.num_layers,
+            num_kv_heads=geometry.num_kv_heads, head_dim=geometry.head_dim,
+            max_length=geometry.max_length,
+        )
+        # Storage is stable for the arena lifetime. Keep layer views off the
+        # hot path and use the same ordering as the seal / attention kernels.
+        self._tails = tuple(zip(self.pool.k_tail.unbind(), self.pool.v_tail.unbind(), strict=True))
+        self._pages = tuple(zip(
+            self.pool.k_pages.unbind(), self.pool.v_pages.unbind(), self.pool.k_scales.unbind(),
+            self.pool.v_scales.unbind(), strict=True,
+        ))
         self.name = "pageturn-reference" if reference else "pageturn-int8"
         self._reference = reference
-        self.dispatch = None if reference else DecodeDispatch(self.device)
+        self.dispatch = None if reference else DecodeDispatch(
+            self.device, query_heads=geometry.num_query_heads, kv_heads=geometry.num_kv_heads,
+            head_dim=geometry.head_dim, max_length=geometry.max_length,
+        )
         self.choice = DEFAULT_CHOICE
         self.dispatch_fallback = not reference
         self._scratch: torch.Tensor | None = None
         self._step_scratch: torch.Tensor | None = None
+        self._fused_append = False
+        self._append_k: torch.Tensor | None = None
+        self._append_v: torch.Tensor | None = None
 
         self._prefix_layers: dict[RequestId, int] = {}
         self._step: Step | None = None
@@ -49,6 +68,7 @@ class PageTurnBackend(AttentionBackend):
     ) -> torch.Tensor:
         if layer != self._prefix_layers.get(request_id, 0) or layer >= self.pool.num_layers:
             raise RuntimeError("prefill layers must run in order")
+        self._validate_kv(k, v, len(q))
         plan = self.pool.prefill_plan(request_id, q.shape[0])
         output = causal_prefill(q, k, v)
         pool = self.pool
@@ -76,12 +96,12 @@ class PageTurnBackend(AttentionBackend):
         self._phase = "append"
         if self.dispatch is not None:
             batch = len(self._step.positions)
-            self.choice, self.dispatch_fallback = self.dispatch.pick(
-                batch, max(self._step.positions) + 1,
-            )
+            visible = max(self._step.positions) + 1
+            self.choice, self.dispatch_fallback = self.dispatch.pick(batch, visible)
+            self._fused_append = self.dispatch.fuse_append(batch, visible)
             self._step_scratch = None
             if self.choice.splits > 1:
-                shape = (batch, 12, self.choice.splits, self.pool.head_dim + 2)
+                shape = (batch, self.geometry.num_query_heads, self.choice.splits, self.pool.head_dim + 2)
                 elements = shape[0] * shape[1] * shape[2] * shape[3]
                 if self._scratch is None or self._scratch.numel() < elements:
                     self._scratch = torch.empty(elements, device=self.device, dtype=torch.float32)
@@ -98,13 +118,18 @@ class PageTurnBackend(AttentionBackend):
 
     def append(self, layer: int, k: torch.Tensor, v: torch.Tensor) -> None:
         step = self._expect(layer, "append")
-        append_tail(
-            self.pool.k_tail[layer], self.pool.v_tail[layer], k, v, step.slot_ids, step.tail_offsets,
-        )
+        self._validate_kv(k, v, len(step.request_ids))
+        if self._fused_append:
+            # The combined kernel writes the mutable row and reads its K/V
+            # directly from these inputs before the stream can enqueue sealing.
+            self._append_k, self._append_v = k, v
+        else:
+            append_tail(*self._tails[layer], k, v, step.slot_ids, step.tail_offsets)
         self._phase = "decode"
 
     def decode(self, layer: int, q: torch.Tensor) -> torch.Tensor:
         step = self._expect(layer, "decode")
+        self._validate_query(q, len(step.request_ids))
         pool = self.pool
         if self._reference:
             outputs = []
@@ -114,22 +139,24 @@ class PageTurnBackend(AttentionBackend):
             output = torch.stack(outputs).to(torch.bfloat16)
         else:
             output = decode_mixed(
-                q, pool.k_pages[layer], pool.v_pages[layer], pool.k_scales[layer],
-                pool.v_scales[layer], pool.k_tail[layer], pool.v_tail[layer], pool.page_table,
+                q, *self._pages[layer], *self._tails[layer], pool.page_table,
                 pool.sealed_page_count, pool.tail_length, step.slot_ids,
                 splits=self.choice.splits, num_warps=self.choice.num_warps,
                 tile_tokens=self.choice.tile_tokens, scratch=self._step_scratch,
+                grouped=self.choice.grouped, blocked=self.choice.blocked,
+                append_k=self._append_k, append_v=self._append_v,
+                validate_metadata=False,
             )
+            self._append_k = self._append_v = None
         self._phase = "seal"
         return output
 
     def seal_if_full(self, layer: int) -> None:
         step = self._expect(layer, "seal")
-        pool = self.pool
-        seal_pages(
-            pool.k_tail[layer], pool.v_tail[layer], pool.k_pages[layer], pool.v_pages[layer],
-            pool.k_scales[layer], pool.v_scales[layer], step.full_slot_ids, step.full_page_ids,
-        )
+        if step.seal_slots:
+            seal_pages(
+                *self._tails[layer], *self._pages[layer], step.full_slot_ids, step.full_page_ids,
+            )
         self._layer += 1
         self._phase = "append"
 
@@ -143,6 +170,7 @@ class PageTurnBackend(AttentionBackend):
         if self._step is not None:
             self.pool.abort_step(self._step)
             self._step = None
+            self._append_k = self._append_v = None
 
     def release(self, request_id: RequestId) -> None:
         self.pool.release(request_id)
@@ -166,6 +194,8 @@ class PageTurnBackend(AttentionBackend):
             "workspace_bytes": workspace,
             "algorithm": self.algorithm,
             "last_split_count": self.choice.splits,
+            "grouped": self.choice.grouped,
+            "fused_append": self._fused_append,
             "dispatch_fallback": self.dispatch_fallback,
         }
 

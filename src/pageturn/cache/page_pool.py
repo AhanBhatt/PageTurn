@@ -6,6 +6,8 @@ from types import MappingProxyType
 
 import torch
 
+from pageturn.geometry import QWEN, Geometry
+
 from .request_state import MAX_LENGTH, MAX_SLOTS, PAGE_SIZE, RequestState
 
 
@@ -56,6 +58,12 @@ class CacheLayout:
     num_kv_heads: int
     head_dim: int
     max_length: int
+
+    @classmethod
+    def from_geometry(cls, geometry: Geometry, *, num_slots: int = MAX_SLOTS) -> "CacheLayout":
+        return cls(
+            num_slots, geometry.num_layers, geometry.num_kv_heads, geometry.head_dim, geometry.max_length
+        )
 
     def __post_init__(self) -> None:
         if not 1 <= self.num_slots <= MAX_SLOTS:
@@ -123,7 +131,7 @@ def _copy_from_host(destination: torch.Tensor, source: torch.Tensor) -> None:
     if destination.is_cuda:
         # Each copy has fresh pinned storage. PyTorch defers recycling it until
         # the asynchronous copy completes on the destination stream.
-        destination.copy_(source.pin_memory(), non_blocking=True)
+        destination.copy_(source if source.is_pinned() else source.pin_memory(), non_blocking=True)
     else:
         destination.copy_(source)
 
@@ -136,9 +144,9 @@ class PagePool:
         num_pages: int,
         *,
         num_slots: int = MAX_SLOTS,
-        num_layers: int = 28,
-        num_kv_heads: int = 2,
-        head_dim: int = 128,
+        num_layers: int = QWEN.num_layers,
+        num_kv_heads: int = QWEN.num_kv_heads,
+        head_dim: int = QWEN.head_dim,
         max_length: int = MAX_LENGTH,
         device: torch.device | str = "cuda",
     ) -> None:
@@ -185,7 +193,8 @@ class PagePool:
         self._committed_host = torch.zeros((3, num_slots), dtype=torch.int32)
         self.sealed_page_count, self.tail_length, self.sequence_length = self._committed.unbind()
         self._launch = torch.full((4, num_slots), -1, dtype=torch.int32, device=self.device)
-        self.active_slots = self._launch[0]
+        self._vectors = self._launch.unbind()
+        self.active_slots = self._vectors[0]
         self.active_count = torch.zeros((), dtype=torch.int32, device=self.device)
 
     @classmethod
@@ -194,9 +203,9 @@ class PagePool:
         cache_budget_bytes: int,
         *,
         num_slots: int = MAX_SLOTS,
-        num_layers: int = 28,
-        num_kv_heads: int = 2,
-        head_dim: int = 128,
+        num_layers: int = QWEN.num_layers,
+        num_kv_heads: int = QWEN.num_kv_heads,
+        head_dim: int = QWEN.head_dim,
         max_length: int = MAX_LENGTH,
         device: torch.device | str = "cuda",
     ) -> "PagePool":
@@ -297,7 +306,8 @@ class PagePool:
         seal_pages = tuple(state.reserved_pages[state.sealed_page_count] for state in full)
         launch_rows = (slots, offsets, seal_slots, seal_pages)
         launch_host = torch.tensor(
-            [row + (-1,) * (self.num_slots - len(row)) for row in launch_rows], dtype=torch.int32
+            [row + (-1,) * (self.num_slots - len(row)) for row in launch_rows],
+            dtype=torch.int32, pin_memory=self.device.type == "cuda",
         )
         _copy_from_host(self._launch, launch_host)
         self.active_count.fill_(len(states))
@@ -310,9 +320,9 @@ class PagePool:
             seal_slots,
             seal_pages,
             self.active_slots[: len(states)],
-            self._launch[1, : len(states)],
-            self._launch[2, : len(full)],
-            self._launch[3, : len(full)],
+            self._vectors[1][: len(states)],
+            self._vectors[2][: len(full)],
+            self._vectors[3][: len(full)],
         )
         return self._pending
 

@@ -1,13 +1,24 @@
-"""Shared token-major attention interface for the Qwen2 runner."""
+"""Shared token-major attention interface."""
 
 from abc import ABC, abstractmethod
 from collections.abc import Hashable, Sequence
 
 import torch
 
-PAGE_SIZE = 64
-MAX_REQUESTS = 8
+from pageturn.cache.request_state import MAX_SLOTS, PAGE_SIZE
+from pageturn.geometry import Geometry
+
+MAX_REQUESTS = MAX_SLOTS
 RequestId = Hashable
+__all__ = [
+    "MAX_REQUESTS",
+    "PAGE_SIZE",
+    "AttentionBackend",
+    "RequestId",
+    "causal_prefill",
+    "check_capacity",
+    "cuda_device",
+]
 
 
 class AttentionBackend(ABC):
@@ -19,6 +30,25 @@ class AttentionBackend(ABC):
 
     device: torch.device
     name: str
+    geometry: Geometry
+
+    def _validate_kv(self, k: torch.Tensor, v: torch.Tensor, rows: int) -> None:
+        # Kernels index contiguous storage directly. A shape mismatch can
+        # otherwise redirect writes to the next physical page.
+        shape = (rows, self.geometry.num_kv_heads, self.geometry.head_dim)
+        if (
+            k.shape != shape or v.shape != shape or k.dtype != torch.bfloat16 or v.dtype != torch.bfloat16
+            or k.device != self.device or v.device != self.device
+            or not k.is_contiguous() or not v.is_contiguous()
+        ):
+            raise ValueError(f"Expected contiguous BF16 K/V {shape} on {self.device}")
+
+    def _validate_query(self, q: torch.Tensor, rows: int) -> None:
+        shape = (rows, self.geometry.num_query_heads, self.geometry.head_dim)
+        if (
+            q.shape != shape or q.dtype != torch.bfloat16 or q.device != self.device or not q.is_contiguous()
+        ):
+            raise ValueError(f"Expected contiguous BF16 queries {shape} on {self.device}")
 
     @abstractmethod
     def reserve(self, request_id: RequestId, prompt_length: int, max_new_tokens: int) -> None: ...
