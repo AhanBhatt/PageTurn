@@ -9,6 +9,7 @@ from pageturn.cache.reference import attention, gather_history
 from pageturn.cache.request_state import MAX_LENGTH
 from pageturn.kernels.append import append_tail, copy_prefill_tail
 from pageturn.kernels.decode import decode as decode_mixed
+from pageturn.kernels.dispatch import DEFAULT_CHOICE, DecodeDispatch
 from pageturn.kernels.seal import pack_pages, seal_pages
 
 from .base import MAX_REQUESTS, AttentionBackend, RequestId, causal_prefill, check_capacity, cuda_device
@@ -28,8 +29,13 @@ class PageTurnBackend(AttentionBackend):
         check_capacity(self.device, pool_bytes)
         self.pool = PagePool(num_pages, device=self.device)
         self.name = "pageturn-reference" if reference else "pageturn-int8"
-        self.algorithm = "torch-dense-fp32-oracle" if reference else "triton-nonsplit-online-softmax"
         self._reference = reference
+        self.dispatch = None if reference else DecodeDispatch(self.device)
+        self.choice = DEFAULT_CHOICE
+        self.dispatch_fallback = not reference
+        self._scratch: torch.Tensor | None = None
+        self._step_scratch: torch.Tensor | None = None
+
         self._prefix_layers: dict[RequestId, int] = {}
         self._step: Step | None = None
         self._layer = 0
@@ -68,6 +74,18 @@ class PageTurnBackend(AttentionBackend):
         self._step = self.pool.step(request_ids)
         self._layer = 0
         self._phase = "append"
+        if self.dispatch is not None:
+            batch = len(self._step.positions)
+            self.choice, self.dispatch_fallback = self.dispatch.pick(
+                batch, max(self._step.positions) + 1,
+            )
+            self._step_scratch = None
+            if self.choice.splits > 1:
+                shape = (batch, 12, self.choice.splits, self.pool.head_dim + 2)
+                elements = shape[0] * shape[1] * shape[2] * shape[3]
+                if self._scratch is None or self._scratch.numel() < elements:
+                    self._scratch = torch.empty(elements, device=self.device, dtype=torch.float32)
+                self._step_scratch = self._scratch[:elements].view(shape)
         return self._step.positions
 
     def _expect(self, layer: int, phase: str) -> Step:
@@ -99,6 +117,8 @@ class PageTurnBackend(AttentionBackend):
                 q, pool.k_pages[layer], pool.v_pages[layer], pool.k_scales[layer],
                 pool.v_scales[layer], pool.k_tail[layer], pool.v_tail[layer], pool.page_table,
                 pool.sealed_page_count, pool.tail_length, step.slot_ids,
+                splits=self.choice.splits, num_warps=self.choice.num_warps,
+                tile_tokens=self.choice.tile_tokens, scratch=self._step_scratch,
             )
         self._phase = "seal"
         return output
@@ -128,13 +148,35 @@ class PageTurnBackend(AttentionBackend):
         self.pool.release(request_id)
         self._prefix_layers.pop(request_id, None)
 
-    def memory_stats(self) -> dict:
-        return {**self.pool.memory_stats(), "algorithm": self.algorithm}
+    @property
+    def algorithm(self) -> str:
+        if self._reference:
+            return "torch-dense-fp32-oracle"
+        if self.choice.splits > 1:
+            return "triton-split-online-softmax"
+        return "triton-nonsplit-online-softmax"
 
-    def request_stats(self, request_id: RequestId) -> dict:
-        state = self.pool.requests[request_id]
+    def memory_stats(self) -> dict:
+        workspace = 0 if self._scratch is None else self._scratch.nbytes
         return {
+            **self.pool.memory_stats(),
+            "workspace_bytes": workspace,
+            "algorithm": self.algorithm,
+            "last_split_count": self.choice.splits,
+            "dispatch_fallback": self.dispatch_fallback,
+        }
+
+    def request_stats(self, request_id: RequestId, *, include_page_ids: bool = False) -> dict:
+        state = self.pool.requests[request_id]
+        stats = {
             "sequence_length": state.sequence_length,
             "sealed_page_count": state.sealed_page_count,
             "tail_length": state.tail_length,
+            "reserved_page_count": len(state.reserved_pages),
+            "active_split_count": min(
+                self.choice.splits, state.sealed_page_count + int(state.tail_length > 0)
+            ),
         }
+        if include_page_ids:
+            stats["physical_page_ids"] = list(state.reserved_pages[:state.sealed_page_count])
+        return stats
