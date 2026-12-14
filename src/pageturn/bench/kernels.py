@@ -6,6 +6,7 @@ import json
 import math
 import random
 import statistics
+from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -82,6 +83,13 @@ def _make_cases(config, tune, quick):
                 "working-set", (row["length"],) * row["batch"], row["seed"], row["layout"], "rotating",
             ))
     return cases
+
+
+def _rotation_timing(timing: Timing, copies: int) -> Timing:
+    # The steady-state loop visits consecutive replicas. Allocate enough
+    # timed executions to traverse all of them, including the quick run.
+    repetitions = max(timing.repetitions, math.ceil(copies / timing.rounds))
+    return Timing(timing.warmup, timing.rounds, repetitions)
 
 
 def _cuda_times(variants, timing, copies):
@@ -219,17 +227,26 @@ def _case_result(case, timing, config, tune, quick, dispatch, hardware, device):
     startup = torch.cuda.Event(enable_timing=True)
     ready = torch.cuda.Event(enable_timing=True)
     startup.record()
+    check_copies = (0, fixture.copies - 1) if fixture.copies > 1 else (0,)
     for name, variant in variants.items():
-        output = variant.run(0)
-        if variant.operation in {"attention", "combined"}:
-            expected = fixture.expected_bf16 if variant.cache_dtype == "bf16" else fixture.expected_mixed
-            metrics = _gate(output, expected)
-            if fixture.copies > 1:
-                other = _gate(variant.run(fixture.copies - 1), expected)
-                metrics = {key: max(value, other[key]) for key, value in metrics.items()}
-            errors[name] = metrics
+        if variant.operation not in {"attention", "combined"}:
+            variant.run(0)
+            continue
+        bf16 = variant.cache_dtype == "bf16"
+        expected = fixture.expected_bf16 if bf16 else fixture.expected_mixed
+        metrics = defaultdict(float)
+        for copy in check_copies:
+            if variant.operation == "combined":
+                fixture.poison_combined_destinations(copy, bf16=bf16)
+            output = variant.run(copy)
+            for key, value in _gate(output, expected).items():
+                metrics[key] = max(metrics[key], value)
+            if variant.operation == "combined":
+                fixture.check_combined_destinations(copy, bf16=bf16)
+        errors[name] = dict(metrics)
     ready.record()
     ready.synchronize()
+    timing = _rotation_timing(timing, fixture.copies)
     samples = _cuda_times(variants, timing, fixture.copies)
     peak_allocated = torch.cuda.max_memory_allocated(device)
     peak_reserved = torch.cuda.max_memory_reserved(device)
@@ -237,17 +254,18 @@ def _case_result(case, timing, config, tune, quick, dispatch, hardware, device):
     for name, variant in variants.items():
         rounds = samples[name]
         is_baseline = variant.cache_dtype == "bf16"
-        working_set = (
-            fixture.bf16_live_bytes if is_baseline else fixture.int8_live_bytes
-        ) * fixture.copies
+        bytes_per_copy = fixture.bf16_live_bytes if is_baseline else fixture.int8_live_bytes
+        allocated_copies = fixture.copies
         if variant.operation == "split-merge":
-            working_set = variant.workspace
+            allocated_copies = 1
+            bytes_per_copy = variant.workspace
         elif variant.operation == "append":
-            working_set = fixture.batch * PAGE_BYTES_BF16 // P * fixture.copies
+            bytes_per_copy = fixture.batch * PAGE_BYTES_BF16 // P
         elif variant.operation == "seal":
-            working_set = variant.seal_events * (PAGE_BYTES_BF16 + PAGE_BYTES_INT8) * fixture.copies
+            bytes_per_copy = variant.seal_events * (PAGE_BYTES_BF16 + PAGE_BYTES_INT8)
         elif variant.operation == "combined":
-            working_set += variant.seal_events * PAGE_BYTES_INT8 * fixture.copies
+            bytes_per_copy += variant.seal_events * PAGE_BYTES_INT8
+        timed_copies = min(allocated_copies, timing.rounds * timing.repetitions)
         baseline = (
             "flashinfer-bf16-combined" if variant.operation == "combined" else "flashinfer-bf16"
         )
@@ -267,7 +285,8 @@ def _case_result(case, timing, config, tune, quick, dispatch, hardware, device):
             "scale_dtype": "fp32" if variant.cache_dtype == "int8/bf16" else None,
             "scale_axes": "K:page/head/channel,V:page/head/token" if variant.cache_dtype == "int8/bf16" else None,
             "seal_events_per_step": variant.seal_events,
-            "working_set_bytes": working_set, "working_set_copies": fixture.copies,
+            "working_set_bytes": bytes_per_copy * timed_copies, "working_set_copies": timed_copies,
+            "allocated_working_set_copies": allocated_copies,
             "cache_arena_bytes": fixture.cache_bytes(is_baseline),
             "workspace_bytes": variant.workspace, "l2_bytes": l2,
             "fixture_peak_torch_allocated_bytes": peak_allocated,
@@ -284,22 +303,55 @@ def _case_result(case, timing, config, tune, quick, dispatch, hardware, device):
     }
 
 
-def _read_cases(path):
+def _read_cases(path: Path, expected_ids: set[str]) -> dict:
     if not path.exists():
         return {}
-    records = {}
-    valid_prefix = []
-    for line in path.read_text(encoding="utf-8").splitlines(keepends=True):
-        try:
-            row = json.loads(line)
-        except json.JSONDecodeError:
-            path.write_text("".join(valid_prefix), encoding="utf-8")
-            break
-        records[row["case_id"]] = row
-        valid_prefix.append(line if line.endswith("\n") else line + "\n")
-    if valid_prefix and not path.read_bytes().endswith(b"\n"):
-        path.write_text("".join(valid_prefix), encoding="utf-8")
-    return records
+    cases = {}
+    with path.open("rb+") as stream:
+        while True:
+            position = stream.tell()
+            line = stream.readline()
+            if not line:
+                break
+            terminated = line.endswith(b"\n")
+            try:
+                row = json.loads(line)
+            except (json.JSONDecodeError, UnicodeDecodeError) as error:
+                if terminated:
+                    raise ValueError(f"Malformed kernel record at byte {position}") from error
+                stream.truncate(position)
+                break
+            case_id = row.get("case_id") if isinstance(row, dict) else None
+            if not isinstance(case_id, str) or case_id not in expected_ids:
+                raise ValueError(f"Unexpected kernel case in resumed run: {case_id!r}")
+            if case_id in cases:
+                raise ValueError(f"Duplicate kernel case in resumed run: {case_id}")
+            if row.get("status") != "unsupported_memory":
+                records = row.get("records")
+                if not isinstance(records, list) or not records:
+                    raise ValueError(f"Cannot resume an incomplete kernel case: {case_id}")
+                variants = set()
+                for record in records:
+                    _check_resume_measurement(record, case_id, variants)
+            if not terminated:
+                stream.write(b"\n")
+            cases[case_id] = row
+    return cases
+
+
+def _check_resume_measurement(record, case_id, variants):
+    if not isinstance(record, dict):
+        raise TypeError(f"Invalid kernel measurement in resumed case: {case_id}")
+    name = record.get("backend")
+    rounds = record.get("rounds_us")
+    if (
+        record.get("case_id") != case_id or record.get("status") != "passed"
+        or not isinstance(name, str) or name in variants
+        or not isinstance(rounds, list) or not rounds or record.get("round_count") != len(rounds)
+        or not all(type(value) in (int, float) and math.isfinite(value) and value > 0 for value in rounds)
+    ):
+        raise ValueError(f"Invalid or duplicate kernel measurement in resumed case: {case_id}/{name}")
+    variants.add(name)
 
 
 def _append(path, value):
@@ -396,8 +448,8 @@ def run_kernel_suite(
     path = run_dir / "raw.jsonl"
     failures = run_dir / "failures.jsonl"
     failures.touch(exist_ok=True)
-    latest = _read_cases(path)
     cases = _make_cases(config, tune, quick)
+    latest = _read_cases(path, {case.id for case in cases})
     timing = Timing(**config["timing"]) if not quick else Timing(warmup=5, rounds=3, repetitions=10)
     device = torch.device("cuda", torch.cuda.current_device())
     precision = torch.get_float32_matmul_precision()

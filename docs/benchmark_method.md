@@ -21,7 +21,13 @@ geometry during the search. The search records their resolved algorithms.
 Release timings use independent seeds 101, 2027, and 9001. The configured
 cases cover batch sizes 1, 2, 4, 8, and 16, regular and irregular lengths,
 page boundaries, both contiguous and randomized physical page order,
-and a dedicated ragged suite. Each timed operation runs at least 50
+and a dedicated ragged suite. The held-out fixture uses a separate RNG
+for page order so contiguous and permuted layouts share the exact same
+Q/K/V values. Development tuning retains its original RNG draw order.
+The untimed checks poison the intended write locations, verify the
+BF16 append and compare sealed codes and scales exactly to the independent
+CPU packer. The first and last replica receive these checks for rotating
+cases. Each timed operation runs at least 50
 warmup launches, followed by 30 rounds of 100 launches with CUDA events.
 Round order alternates, and each event interval is complete before the
 harness reads it. Reported units are microseconds per execution. The
@@ -59,7 +65,11 @@ and host API activity around warmed steps. Nsight Compute collects
 launch, occupancy, memory, and source-counter sections where the driver
 permits hardware counters. The profile cases cover short batch-1
 attention, long batch-1 attention, long batch-8 attention, and a sealing
-boundary. Profiler overhead stays outside all reported benchmark timing.
+boundary. Profiler overhead stays outside all reported benchmark timing. Nsight
+Compute uses its default replay cache control. Hardware counter results
+can therefore differ from hot-cache timing conditions. Reusing an export
+requires a successful statistics import and the expected kernels.
+The sealing profile also requires an actual pack launch.
 
 ## Integrated model latency
 

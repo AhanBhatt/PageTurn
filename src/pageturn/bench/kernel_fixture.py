@@ -4,6 +4,7 @@ import math
 
 import torch
 
+from pageturn.cache.quantization import quantize_page
 from pageturn.cache.reference import attention
 from pageturn.kernels.append import append_tail, copy_prefill_pages, copy_prefill_tail
 from pageturn.kernels.decode import decode, decode_bf16, launch_decode_partials
@@ -45,8 +46,11 @@ class KernelFixture:
         min_working_bytes = min(self.int8_live_bytes, self.bf16_live_bytes)
         self.copies = copies = max(1, math.ceil(working_set_floor / min_working_bytes))
         capacity = sum(bf16_counts)
+        # The development sweep used the input generator for its permutation.
+        # Held-out layouts must differ only in physical placement.
+        layout_rng = rng if tune else torch.Generator(device=device).manual_seed(seed)
         physical = (
-            torch.randperm(capacity, generator=rng, device=device).int()
+            torch.randperm(capacity, generator=layout_rng, device=device).int()
             if layout == "random" else torch.arange(capacity, device=device, dtype=torch.int32)
         )
         page_shape = (copies, capacity, H_KV, P, D)
@@ -160,6 +164,41 @@ class KernelFixture:
     def seal(self, copy):
         k, v, ks, vs, kt, vt = self.arenas[copy]
         seal_pages(kt, vt, k, v, ks, vs, self.seal_slots, self.seal_destinations)
+
+    def _append_destinations(self, copy, bf16):
+        if bf16:
+            keys, values = self.bf16_cache[copy]
+            return keys, values, self.last_page_ids
+        *_, keys, values = self.arenas[copy]
+        return keys, values, self.slots
+
+    def poison_combined_destinations(self, copy, *, bf16):
+        """Make a skipped append or seal observable in the untimed check."""
+        keys, values, rows = self._append_destinations(copy, bf16)
+        keys[rows, :, self.tail_lengths, :] = torch.nan
+        values[rows, :, self.tail_lengths, :] = torch.nan
+        if not bf16 and self.seal_destinations.numel():
+            k, v, ks, vs, *_ = self.arenas[copy]
+            k[self.seal_destinations] = -128
+            v[self.seal_destinations] = -128
+            ks[self.seal_destinations] = torch.nan
+            vs[self.seal_destinations] = torch.nan
+
+    def check_combined_destinations(self, copy, *, bf16):
+        """Check append locations and exact sealed codes and FP32 scales."""
+        keys, values, rows = self._append_destinations(copy, bf16)
+        torch.testing.assert_close(
+            keys[rows, :, self.tail_lengths, :], self.k_current, rtol=0, atol=0,
+        )
+        torch.testing.assert_close(
+            values[rows, :, self.tail_lengths, :], self.v_current, rtol=0, atol=0,
+        )
+        if not bf16 and self.seal_destinations.numel():
+            k, v, ks, vs, kt, vt = self.arenas[copy]
+            expected = quantize_page(kt[self.seal_slots].cpu(), vt[self.seal_slots].cpu())
+            for storage, reference in zip((k, v, ks, vs), expected, strict=True):
+                actual = storage[self.seal_destinations].cpu()
+                torch.testing.assert_close(actual, reference, rtol=0, atol=0)
 
     def partials(self, choice):
         return self.scratch.view(-1)[: self.batch * H_Q * choice.splits * (D + 2)].view(
