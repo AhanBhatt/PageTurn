@@ -10,11 +10,14 @@ import torch
 
 from pageturn.backends import make_backend
 from pageturn.backends.base import MAX_REQUESTS, PAGE_SIZE
+from pageturn.backends.flashinfer_bf16 import BYTES_PER_PAGE, FIXED_METADATA_BYTES, INDEX_BYTES
 from pageturn.bench.decode import (
     BACKENDS,
     DECODE_DEFAULTS,
+    LAYOUT,
     _append_record,
     _prefill_estimate,
+    cache_breakdown,
     load_traces,
     trace_rows,
     workspace_estimate,
@@ -45,6 +48,13 @@ def _run_capacity(loaded, backend_name: str, budget_bytes: int, case: dict, trac
     if reserved_pages != expected_pages:
         raise RuntimeError(f"Reserved {reserved_pages} physical pages, expected {expected_pages}")
     memory = backend.memory_stats()
+    if backend_name == "flashinfer-bf16":
+        page_capacity = min(
+            (budget_bytes - FIXED_METADATA_BYTES) // (BYTES_PER_PAGE + INDEX_BYTES),
+            MAX_REQUESTS * LAYOUT.max_pages,
+        )
+    else:
+        page_capacity = LAYOUT.page_capacity(budget_bytes)
     if memory["reserved_cache_bytes"] > budget_bytes:
         raise RuntimeError("Cache reservation exceeds the requested capacity budget")
     result = {
@@ -76,6 +86,9 @@ def _run_capacity(loaded, backend_name: str, budget_bytes: int, case: dict, trac
     return {
         **result,
         **measured.last_in_use_cache_stats,
+        **cache_breakdown(
+            backend_name, measured.last_in_use_cache_stats["reserved_cache_bytes"], page_capacity
+        ),
         "status": "ok",
         "correctness": "functional",
         "ttft_ms": measured.ttft_ms,
@@ -179,7 +192,8 @@ def bench_capacity(cache_budget_mib: int, run_dir: Path) -> None:
         }
         try:
             torch.cuda.empty_cache()
-            free_bytes, _ = torch.cuda.mem_get_info(loaded.device)
+            free_bytes, total_bytes = torch.cuda.mem_get_info(loaded.device)
+            base.update(preallocation_free_device_bytes=free_bytes, device_total_bytes=total_bytes)
             required_bytes = (
                 budget_bytes + workspace_estimate(backend) + _prefill_estimate(8192, 1024) + 256 * 2**20
             )

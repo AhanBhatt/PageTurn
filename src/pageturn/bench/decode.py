@@ -99,6 +99,23 @@ def cache_bytes_for_pages(name: str, pages: int) -> int:
     return pages * LAYOUT.page_bytes + LAYOUT.tail_bytes + LAYOUT.metadata_bytes
 
 
+def cache_breakdown(name: str, reserved_bytes: int, pages: int) -> dict:
+    if name == "flashinfer-bf16":
+        payload = pages * BYTES_PER_PAGE
+        scales = tails = 0
+    else:
+        payload = pages * LAYOUT.num_layers * LAYOUT.num_kv_heads * 2 * PAGE_SIZE * HEAD_DIM
+        scales = pages * LAYOUT.page_bytes - payload
+        tails = LAYOUT.tail_bytes
+    return {
+        "physical_page_capacity": pages,
+        "reserved_cache_payload_bytes": payload,
+        "reserved_cache_scales_bytes": scales,
+        "reserved_cache_tails_bytes": tails,
+        "reserved_cache_metadata_bytes": reserved_bytes - payload - scales - tails,
+    }
+
+
 def workspace_estimate(name: str) -> int:
     if name == "flashinfer-bf16":
         return DEFAULT_WORKSPACE_BYTES + 8 * 2**20
@@ -282,7 +299,8 @@ def bench_decode(config: str, run_dir: Path) -> None:
             ):
                 continue
             torch.cuda.empty_cache()
-            free_bytes, _ = torch.cuda.mem_get_info(loaded.device)
+            free_bytes, total_bytes = torch.cuda.mem_get_info(loaded.device)
+            root_record.update(preallocation_free_device_bytes=free_bytes, device_total_bytes=total_bytes)
             cache_budget = cache_bytes_for_pages(backend, pages)
             workspace_bytes = workspace_estimate(backend)
             required = (
@@ -364,6 +382,7 @@ def bench_decode(config: str, run_dir: Path) -> None:
                         "peak_torch_allocated_bytes": result.peak_torch_allocated_bytes,
                         "peak_torch_reserved_bytes": result.peak_torch_reserved_bytes,
                         **stats,
+                        **cache_breakdown(backend, stats["reserved_cache_bytes"], pages),
                         "algorithm": ", ".join(result.decode_algorithms),
                         "fallback": bool(result.dispatch_fallback_steps),
                         "fallback_steps": result.dispatch_fallback_steps,

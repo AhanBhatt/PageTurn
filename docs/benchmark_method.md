@@ -1,0 +1,141 @@
+# Benchmark method
+
+Use the pinned WSL environment and prepared assets from the project checkout.
+Run GPU experiments sequentially. The run manifests record the project
+revision, environment, input hashes, and resolved settings. The CSV files
+summarize per-case measurements, and the JSONL files hold individual timing
+rounds, functional results, and failures.
+
+## Isolated kernel tests
+
+The development search uses seed 17, batch sizes 1, 2, 4, and 8, and
+visible lengths of 512, 2,048, 8,192, and 16,384 tokens. It tries 4 and 8
+warps, 32- and 64-token subtiles, and 1, 2, 4, 8, and 16 splits. Each
+configuration first checks its output against the same-cache FP32 oracle.
+The lowest development median for each batch and context becomes an
+upper-bucket choice in the dispatch file. Run metadata exposes a validated
+non-split fallback for unmatched shapes or hardware and software tuples.
+FlashInfer's tensor-core and CUDA-core modes share the same BF16 input and
+geometry during the search. The search records their resolved algorithms.
+
+Release timings use independent seeds 101, 2027, and 9001. The configured
+cases cover batch sizes 1, 2, 4, 8, and 16, regular and irregular lengths,
+page boundaries, both contiguous and randomized physical page order,
+and a dedicated ragged suite. Each timed operation runs at least 50
+warmup launches, followed by 30 rounds of 100 launches with CUDA events.
+Round order alternates, and each event interval is complete before the
+harness reads it. Reported units are microseconds per execution. The
+summary reports a median, p95, and interquartile range. The paired speedup
+interval bootstraps matched per-round baseline-to-candidate timing ratios.
+Quick runs use the smaller settings recorded with their output.
+
+Attention variants include preplanned FlashInfer BF16, custom BF16
+paged decode, fused mixed decode with and without splits, and explicit
+FP32 dequantization followed by dense attention. The mixed split timing
+includes partial attention and merge. The combined operation includes
+append, attention, and the seals indicated by the input lengths.
+FlashInfer uses its unified BF16 pages and appends in place. The isolated
+FlashInfer attention and combined timings begin with a ready plan.
+Model timings include plan construction.
+
+The harness prepares projections, cache areas, and output buffers before
+timing. Explicit dequantization also preallocates the materialized K/V
+history, logits, and probability buffers. Eager dispatch still creates
+small host objects. CUDA event timing includes any idle time between
+launches within the recorded interval.
+
+The rotating suite cycles independent cache regions containing the same
+logical histories. The number of regions makes the logical attention
+payload exceed twice the reported GPU L2 size for either cache format.
+When L2 is unavailable, the harness uses a disclosed 128 MiB target.
+Reported attention working-set bytes reflect logical payload touched
+across regions. Arena reservation and workspace appear separately.
+Append, seal, and merge touch smaller operation-specific ranges, and
+their records report those footprints. Split merge reuses the partial
+buffer and measures merge alone.
+
+Use a separate capture for profiling. Nsight Systems records CUDA, NVTX,
+and host API activity around warmed steps. Nsight Compute collects
+launch, occupancy, memory, and source-counter sections where the driver
+permits hardware counters. The profile cases cover short batch-1
+attention, long batch-1 attention, long batch-8 attention, and a sealing
+boundary. Profiler overhead stays outside all reported benchmark timing.
+
+## Integrated model latency
+
+The two primary backends share one loaded BF16 Qwen2.5-1.5B-Instruct
+model and the same non-attention runner. The trace manifest records saved
+offsets into the locked WikiText validation token stream. Both backends
+receive the same prompt and continuation token IDs, behavior at EOS is
+disabled for this workload, and prompt prefill uses the same chunked MLP.
+
+Each run prefills all prompt tokens up to the final token. The final
+prompt token goes through single-token decode and predicts the first
+of 256 outputs. The remaining 255 steps each feed the next saved
+continuation token. The measured work is independent of differences
+in the models' greedy output. The same-token workload covers batches
+1, 2, 4, and 8 at 512, 2,048, and 8,192 prompt tokens, plus batch 1 at
+16,384 tokens. There is one warmup and five measured runs per backend,
+with backend order reversed every other round.
+
+Time to first token starts before request admission and includes
+sequential prefix prefill, cache writes, final prompt decode, planning,
+and argmax. The benchmark synchronizes when it copies argmax token IDs
+to the host. Decode median and p95 cover the 255 later steps. For each
+step the raw records indicate how many pages sealed, so the summary can
+report ordinary and sealing steps separately. Throughput divides the
+number of outputs by model-run wall time including cleanup. Model loading,
+cache pool initialization, and final text detokenization are outside
+that interval. The run records model loading and pool initialization
+separately.
+
+Each backend receives sufficient page capacity for the admitted token
+workload plus eight spare physical pages. The two page formats use their
+own byte accounting. Preflight combines the cache pool, workspace,
+a prefill temporary estimate, and configured headroom. If that sum
+exceeds free device memory, the harness records the original case as
+unsupported by the memory check.
+
+## Equal-cache-budget admission
+
+The capacity run uses a 512 MiB cache budget, eight available request
+slots, and 8,192 prompt plus 256 continuation tokens per request. It
+reserves requests one at a time using the production allocator. It then
+runs the admitted workload using the corresponding prefix of the same
+saved trace, with a warmup before measurement. Its throughput describes
+the batch each cache can admit under that budget.
+
+Cache reservations count page payload, scales, allocated BF16 tails
+where applicable, and cache metadata, including unused reserved
+storage. Live bytes reflect the active logical cache. The records keep
+the cache reservation, live bytes, attention workspace, and PyTorch
+allocated and reserved memory peaks in separate fields. PyTorch peaks
+cover its allocator. The runs also query device free memory for admission
+and omit the global device high-water mark.
+
+## Quality
+
+WikiText evaluation scores the locked 256-token ground-truth continuation
+after each prepared prompt. The scoring loop uses final-prompt-token
+replay and the same production single-token paths. It sums negative log
+likelihood over scored tokens and exponentiates the mean. Paired
+uncertainty resamples matched windows.
+
+RULER evaluates the two locked synthetic retrieval tasks with the
+upstream task scoring logic and the same paired inputs. Greedy decoding
+uses the model's recorded EOS IDs and the fixed task output limit. Each
+task and context report records paired score differences and checks the
+BF16 baseline floor. These quality measurements answer a different
+question from numerical comparisons against the same compressed cache.
+
+## Commands
+
+```bash
+pageturn tune --config configs/tune.yaml
+pageturn bench kernels --config configs/release.yaml
+pageturn bench decode --config configs/release.yaml
+pageturn bench capacity --cache-budget-mib 512
+pageturn eval conditional-ppl --split test
+pageturn eval retrieval --split test
+python -m pageturn.bench.profile collect --tool both --run-dir artifacts/results/profiles/release
+```
