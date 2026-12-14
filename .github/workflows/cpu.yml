@@ -38,5 +38,7 @@ jobs:
         run: python -m ruff check src scripts tests
       - name: Test CPU paths
         run: python -m pytest -q tests/cpu
-      - name: Audit published RTX 5070 evidence
+      - name: Audit historical v1.0 evidence
         run: python -m pageturn.verify_release --results artifacts/evidence
+      - name: Reproduce the matched baseline statistics
+        run: python -m pageturn.comparison artifacts/v1.1/baseline artifacts/v1.1/baseline/summary.json --baseline --check

@@ -22,6 +22,7 @@ from pageturn.backends.flashinfer_bf16 import (
     INDEX_BYTES,
 )
 from pageturn.cache.page_pool import CacheLayout
+from pageturn.kernels.decode import SUPPORTED_SPLITS
 from pageturn.model.generation import generate
 from pageturn.model.loader import HEAD_DIM, HIDDEN_SIZE, MAX_LENGTH, NUM_KV_HEADS, NUM_LAYERS, load_model
 from pageturn.model.qwen2_runner import Qwen2Runner
@@ -119,8 +120,7 @@ def cache_breakdown(name: str, reserved_bytes: int, pages: int) -> dict:
 def workspace_estimate(name: str) -> int:
     if name == "flashinfer-bf16":
         return DEFAULT_WORKSPACE_BYTES + 8 * 2**20
-    # Keep a conservative bound for sixteen FP32 partial attention states.
-    return MAX_REQUESTS * 12 * 16 * (HEAD_DIM + 2) * 4
+    return MAX_REQUESTS * 12 * max(SUPPORTED_SPLITS) * (HEAD_DIM + 2) * 4
 
 
 def _prefill_estimate(length: int, mlp_chunk_size: int) -> int:

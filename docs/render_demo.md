@@ -1,4 +1,38 @@
-# Render the release demo
+# Render the PageTurn demo
+
+## v1.1 browser capture
+
+Follow the [capture tooling setup](atlas.md#capture-tooling) first. The release capture uses the two paired traces under `artifacts/v1.1/examples/`, the published comparison matrix and the staged release summaries. The earlier v1.0 decode heatmap is explicitly labelled in the walkthrough.
+
+```bash
+source scripts/activate.sh
+export PYTHONPATH="$PWD/src:${PAGETURN_ATLAS_PATH:-$HOME/.cache/pageturn-demo/playwright-1.55.0}${PYTHONPATH:+:$PYTHONPATH}"
+python scripts/capture_atlas.py --check --preview
+python scripts/capture_atlas.py --render
+```
+
+`--preview` writes only to `artifacts/results/atlas/`. It accepts the v1.0 fallback traces if the new recordings are absent. `--render` requires v1.1 inputs and replaces the publication media. Run the [release workflow](../scripts/reproduction.md) to regenerate those inputs on a GPU. To refresh just the two paired recordings after preparing the validation inputs, run `python -m pageturn.demo.trace`. This replaces the v1.1 examples and keeps `artifacts/examples/` intact.
+
+Chromium visits Explore, Compare and Evidence. The renderer scrubs the actual timeline and captures the page map at each recorded state. FFmpeg encodes those frames with captions at 1536 × 864 and 24 fps. The silent walkthrough and GIF use an editorial playback speed. Timings shown in the player are illustrative run observations. The Evidence tables come from benchmark jobs that run separately.
+
+The screenshots and looping GIF land in `docs/media/`. The MP4, SRT and SHA-256 source manifest share the prefix `artifacts/demo/PageTurn-v1.1-demo`. Verify the published files from the repository root with the following command.
+
+```bash
+python - <<'PY'
+import hashlib, json
+from pathlib import Path
+
+record = json.loads(Path("artifacts/demo/PageTurn-v1.1-demo.sources.json").read_text())
+for group in ("inputs", "outputs"):
+    for filename, expected in record[group].items():
+        assert hashlib.sha256(Path(filename).read_bytes()).hexdigest() == expected, filename
+print("Capture sources and outputs match")
+PY
+```
+
+The source manifest identifies the exact captured files. Different font, browser or encoder versions can change regenerated pixels and hashes.
+
+## Historical v1.0 renderer
 
 Render the 102-second release video in WSL from the project root. The
 renderer reads the recorded generation events and result tables. It has
