@@ -347,7 +347,26 @@ def test_counter_exception_needs_all_paired_traces_and_matching_resources(tmp_pa
     root = tmp_path / "evidence"
     folder = root / "profiles"
     archived = Path(__file__).resolve().parents[2] / "artifacts/evidence/profiles"
-    shutil.copytree(archived, folder)
+    folder.mkdir(parents=True)
+    shutil.copyfile(archived / "kernel-resources.json", folder / "kernel-resources.json")
+    timeline = json.loads((archived / "timeline.json").read_text(encoding="utf-8"))
+    profile = []
+    for capture in timeline["profiles"]:
+        case = capture["case"]
+        database = Path(capture["database"]).name
+        nsys_report = f"{case}-nsys.nsys-rep"
+        ncu_log = f"{case}-ncu.log"
+        shutil.copyfile(archived / database, folder / database)
+        shutil.copyfile(archived / nsys_report, folder / nsys_report)
+        (folder / ncu_log).write_text("==ERROR== ERR_NVGPUCTRPERM: GPU counter permissions\n", encoding="utf-8")
+        capture["nsight_compute"] = {"status": "permission_denied", "error": "ERR_NVGPUCTRPERM", "log": ncu_log}
+        profile.extend([
+            {"case": case, "tool": "nsys", "status": "passed", "report": nsys_report, "exit_code": 0},
+            {"case": case, "tool": "ncu", "status": "failed", "log": ncu_log, "exit_code": 1},
+        ])
+    _json(folder / "profile.json", profile)
+    _json(folder / "timeline.json", timeline)
+
     strict = audit(root)
     assert strict["runs"]["profiles"]["status"] == "incomplete"
     assert sum(item.startswith("profiles.ncu/") for item in strict["missing_checks"]) == 4
@@ -367,6 +386,25 @@ def test_counter_exception_needs_all_paired_traces_and_matching_resources(tmp_pa
     with database.open("ab") as stream:
         stream.write(b"changed")
     assert "profiles" in audit(root, allow_counter_denial=True)["invalid_checks"]
-    (folder / "batch1-long-ncu.log").write_text("==ERROR== profiler crashed")
+    shutil.copyfile(archived / database.name, database)
+
+    (folder / "batch1-long-ncu.log").write_text("==ERROR== profiler crashed", encoding="utf-8")
     other = audit(root, allow_counter_denial=True)
     assert "profiles.ncu/batch1-long" in other["missing_checks"]
+
+
+def test_profile_audit_requires_measured_spills_and_original_captures(tmp_path):
+    folder = tmp_path / "profiles"
+    archived = Path(__file__).resolve().parents[2] / "artifacts/evidence/profiles"
+    shutil.copytree(archived, folder)
+    verified = audit(tmp_path)["runs"]["profiles"]
+    assert verified["status"] == "verified"
+    assert verified["timeline_launches"] == 220 and verified["counter_launches"] == 22
+    path = folder / "counters.json"
+    counters = json.loads(path.read_text())
+    counters["profiles"][0]["kernels"][0]["metrics"]["register_spill_instructions"] = None
+    _json(path, counters)
+    assert "profiles" in audit(tmp_path, allow_counter_denial=True)["invalid_checks"]
+    shutil.copyfile(archived / "counters.json", path)
+    (folder / "batch1-short-ncu.ncu-rep").write_bytes(b"truncated")
+    assert "profiles" in audit(tmp_path)["invalid_checks"]

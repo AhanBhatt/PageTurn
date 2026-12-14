@@ -73,12 +73,17 @@ discards process environment variables. Original command paths in
 `profile.json` refer to the collection folder. The archived logs,
 reports and SQLite databases sit beside the manifest.
 
-All four Nsight Compute invocations returned
-[`ERR_NVGPUCTRPERM`](https://developer.nvidia.com/ERR_NVGPUCTRPERM).
-WSL uses the Windows driver's [counter access settings](https://docs.nvidia.com/nsight-compute/ReleaseNotes/index.html#system-requirements).
-Those settings were unchanged. The [CUDA resource measurements](../artifacts/evidence/profiles/kernel-resources.json)
-report compiled register, shared and local storage, grid dimensions and
-a theoretical occupancy ceiling. They cannot determine achieved SM
-occupancy, measured DRAM traffic or the number of executed spills.
-The [reproduction guide](../scripts/reproduction.md) distinguishes the
-strict audit from the explicit counter-denial option.
+After the host owner enabled [NVIDIA counter access](https://developer.nvidia.com/ERR_NVGPUCTRPERM),
+all four Nsight Compute workloads completed. One short-context replay
+stalled during a FlashInfer merge while collecting additional counters.
+That incomplete capture was set aside and the full case was rerun.
+The [counter data](../artifacts/evidence/profiles/counters.json) include
+one paired step per case. The [CUDA resource measurements](../artifacts/evidence/profiles/kernel-resources.json)
+describe compiler allocations and theoretical occupancy ceilings.
+Nsight Compute replays and flushes caches to collect different metrics.
+Physical traffic can include other device activity, and a write that
+stays in cache may produce zero observed DRAM writes during a launch.
+Use the timed workload matrix for latency comparisons.
+The [reproduction guide](../scripts/reproduction.md) explains how to
+identify a [Windows driver permission restriction](https://docs.nvidia.com/nsight-compute/ReleaseNotes/index.html#system-requirements)
+on another host.

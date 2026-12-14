@@ -135,6 +135,8 @@ def counter_status(path):
     contents = path.read_text(encoding="utf-8", errors="replace")
     if "ERR_NVGPUCTRPERM" in contents:
         return {"status": "permission_denied", "error": "ERR_NVGPUCTRPERM", "log": path.name}
+    if "==PROF== Report:" in contents and "==ERROR==" not in contents and path.with_suffix(".ncu-rep").is_file():
+        return {"status": "captured", "log": path.name}
     return {"status": "not_analyzed", "log": path.name}
 
 

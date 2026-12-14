@@ -1,6 +1,6 @@
 {
   "root": "artifacts/evidence",
-  "status": "verified_with_limitations",
+  "status": "verified",
   "runs": {
     "doctor": {
       "status": "verified",
@@ -145,38 +145,28 @@
       "paired_records": 1152
     },
     "profiles": {
-      "status": "hardware_counters_denied",
+      "status": "verified",
       "path": "artifacts/evidence/profiles/profile.json",
       "cases": {
-        "ncu/batch1-long": "failed",
+        "ncu/batch1-long": "verified",
         "nsys/batch1-long": "verified",
-        "ncu/batch1-short": "failed",
+        "ncu/batch1-short": "verified",
         "nsys/batch1-short": "verified",
-        "ncu/batch8-long": "failed",
+        "ncu/batch8-long": "verified",
         "nsys/batch8-long": "verified",
-        "ncu/sealing-boundary": "failed",
+        "ncu/sealing-boundary": "verified",
         "nsys/sealing-boundary": "verified"
       },
-      "unavailable": [
-        "profiles.ncu/batch1-long",
-        "profiles.ncu/batch1-short",
-        "profiles.ncu/batch8-long",
-        "profiles.ncu/sealing-boundary"
-      ]
+      "timeline_launches": 220,
+      "counter_launches": 22
     }
   },
-  "diagnostics": [
-    "ncu/batch1-long: ERR_NVGPUCTRPERM in batch1-long-ncu.log",
-    "ncu/batch1-short: ERR_NVGPUCTRPERM in batch1-short-ncu.log",
-    "ncu/batch8-long: ERR_NVGPUCTRPERM in batch8-long-ncu.log",
-    "ncu/sealing-boundary: ERR_NVGPUCTRPERM in sealing-boundary-ncu.log"
-  ],
+  "diagnostics": [],
   "limitations": [
     "tune: the run manifest records a dirty checkout",
     "bench-decode: the run manifest records a dirty checkout",
     "bench-capacity: the run manifest records a dirty checkout",
-    "eval-conditional-ppl: the run manifest records a dirty checkout",
-    "Nsight Compute hardware counters are unavailable (ERR_NVGPUCTRPERM). Verified Nsight Systems launches and compiled resources only."
+    "eval-conditional-ppl: the run manifest records a dirty checkout"
   ],
   "missing_checks": [],
   "invalid_checks": [],

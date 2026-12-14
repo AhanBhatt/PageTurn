@@ -44,10 +44,15 @@ nonzero exit status. The default requires all four Nsight Systems
 captures and all four Nsight Compute captures. When profiling runs,
 the workflow also writes `profiles/release/timeline.json` from the
 Nsight Systems traces and `profiles/release/kernel-resources.json`
-from the compiled CUDA kernels. Profiling failures remain in the
+from the compiled CUDA kernels. After successful captures,
+`scripts/analyze_counters.py` imports the raw Nsight Compute metrics
+into `profiles/release/counters.json` and matches the NVTX ranges,
+kernel names, registers and geometry against the traced steps.
+Profiling failures remain in the
 step ledger. The video renderer requires the tools documented by
 `python scripts/render_demo.py --help`.
 
+The release passed with hardware counters enabled.
 Pass `--allow-counter-denial` on a Windows host that denies performance
 counter access under WSL. The verifier accepts this exception only
 when all four Nsight Compute logs contain `ERR_NVGPUCTRPERM` and all

@@ -54,8 +54,7 @@
         }
       ],
       "nsight_compute": {
-        "status": "permission_denied",
-        "error": "ERR_NVGPUCTRPERM",
+        "status": "captured",
         "log": "batch1-short-ncu.log"
       },
       "validation": {
@@ -2576,8 +2575,7 @@
         }
       ],
       "nsight_compute": {
-        "status": "permission_denied",
-        "error": "ERR_NVGPUCTRPERM",
+        "status": "captured",
         "log": "batch1-long-ncu.log"
       },
       "validation": {
@@ -5474,8 +5472,7 @@
         }
       ],
       "nsight_compute": {
-        "status": "permission_denied",
-        "error": "ERR_NVGPUCTRPERM",
+        "status": "captured",
         "log": "batch8-long-ncu.log"
       },
       "validation": {
@@ -8372,8 +8369,7 @@
         }
       ],
       "nsight_compute": {
-        "status": "permission_denied",
-        "error": "ERR_NVGPUCTRPERM",
+        "status": "captured",
         "log": "sealing-boundary-ncu.log"
       },
       "validation": {

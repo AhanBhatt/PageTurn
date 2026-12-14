@@ -298,16 +298,45 @@ CUDA driver occupancy queries give the per-SM ceiling under the recorded block s
 
 The short batch-1 attention grid launches 12 blocks across 36 SMs, so it can place work on at most 12 SMs concurrently. The long batch-1 split grid launches 192 blocks, allowing work on every SM. The separate merge kernel combines the partial results.
 
+### Measured hardware counters
+
+Each row covers one kernel launch in a separately replayed, warmed step. FI is FlashInfer BF16 and PT is PageTurn INT8. Occupancy counts resident warps during active cycles. SM and memory throughput are percentages of peak sustained throughput over elapsed cycles. DRAM columns count physical traffic in KiB. Registers are per thread and spills are executed register spill instructions. Replay and cache flushing can affect these short kernels. Use the independent timed runs above for latency.
+
+| B | Visible | Path | Kernel | Occupancy % | SM % | Memory % | Read KiB | Write KiB | Registers | Spills |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 511 | FI | Append | 6.71 | 0.17 | 3.11 | 11.8 | 0.0 | 17 | 0 |
+| 1 | 511 | FI | Attention | 8.38 | 2.99 | 13.96 | 553.8 | 0.0 | 128 | 0 |
+| 1 | 511 | FI | Merge | 8.40 | 3.21 | 2.14 | 31.5 | 0.0 | 40 | 0 |
+| 1 | 511 | PT | Append | 8.93 | 0.17 | 3.13 | 3.8 | 0.0 | 17 | 0 |
+| 1 | 511 | PT | Attention | 8.41 | 6.66 | 10.29 | 330.5 | 1.8 | 128 | 0 |
+| 1 | 8,191 | FI | Append | 11.13 | 0.17 | 3.02 | 4.0 | 2.8 | 17 | 0 |
+| 1 | 8,191 | FI | Attention | 16.80 | 16.29 | 61.28 | 8,224.8 | 1.5 | 128 | 0 |
+| 1 | 8,191 | FI | Merge | 7.79 | 3.81 | 6.69 | 117.2 | 0.0 | 40 | 0 |
+| 1 | 8,191 | PT | Append | 7.06 | 0.17 | 3.04 | 22.5 | 0.2 | 17 | 0 |
+| 1 | 8,191 | PT | Attention | 26.14 | 37.23 | 56.40 | 4,351.2 | 113.5 | 128 | 0 |
+| 1 | 8,191 | PT | Merge | 8.22 | 2.40 | 7.60 | 103.8 | 0.2 | 40 | 0 |
+| 8 | 8,191 | FI | Append | 8.24 | 1.36 | 3.06 | 11.0 | 0.2 | 17 | 0 |
+| 8 | 8,191 | FI | Attention | 14.07 | 24.88 | 86.75 | 65,616.0 | 7,237.0 | 128 | 0 |
+| 8 | 8,191 | FI | Merge | 20.57 | 20.65 | 11.49 | 135.5 | 15.2 | 40 | 0 |
+| 8 | 8,191 | PT | Append | 8.39 | 1.34 | 3.07 | 10.8 | 0.5 | 17 | 0 |
+| 8 | 8,191 | PT | Attention | 32.30 | 46.48 | 70.49 | 34,628.8 | 12,097.8 | 128 | 0 |
+| 8 | 8,191 | PT | Merge | 20.42 | 15.31 | 41.29 | 786.5 | 1.8 | 40 | 0 |
+| 1 | 64 | FI | Append | 7.31 | 0.18 | 2.97 | 8.0 | 0.0 | 17 | 0 |
+| 1 | 64 | FI | Attention | 8.39 | 0.62 | 2.94 | 97.2 | 0.0 | 128 | 0 |
+| 1 | 64 | PT | Append | 8.14 | 0.18 | 10.07 | 86.5 | 0.5 | 17 | 0 |
+| 1 | 64 | PT | Attention | 8.21 | 4.81 | 7.42 | 96.8 | 0.2 | 128 | 0 |
+| 1 | 64 | PT | Seal | 8.31 | 1.76 | 4.12 | 133.2 | 0.0 | 112 | 0 |
+
 | Case | Nsight Systems | Nsight Compute |
 | --- | --- | --- |
-| batch1-short | [Captured](../artifacts/evidence/profiles/batch1-short-nsys.stats.csv) | [Counters denied](../artifacts/evidence/profiles/batch1-short-ncu.log) |
-| batch1-long | [Captured](../artifacts/evidence/profiles/batch1-long-nsys.stats.csv) | [Counters denied](../artifacts/evidence/profiles/batch1-long-ncu.log) |
-| batch8-long | [Captured](../artifacts/evidence/profiles/batch8-long-nsys.stats.csv) | [Counters denied](../artifacts/evidence/profiles/batch8-long-ncu.log) |
-| sealing-boundary | [Captured](../artifacts/evidence/profiles/sealing-boundary-nsys.stats.csv) | [Counters denied](../artifacts/evidence/profiles/sealing-boundary-ncu.log) |
+| batch1-short | [Captured](../artifacts/evidence/profiles/batch1-short-nsys.stats.csv) | [Captured](../artifacts/evidence/profiles/batch1-short-ncu.stats.csv) |
+| batch1-long | [Captured](../artifacts/evidence/profiles/batch1-long-nsys.stats.csv) | [Captured](../artifacts/evidence/profiles/batch1-long-ncu.stats.csv) |
+| batch8-long | [Captured](../artifacts/evidence/profiles/batch8-long-nsys.stats.csv) | [Captured](../artifacts/evidence/profiles/batch8-long-ncu.stats.csv) |
+| sealing-boundary | [Captured](../artifacts/evidence/profiles/sealing-boundary-nsys.stats.csv) | [Captured](../artifacts/evidence/profiles/sealing-boundary-ncu.stats.csv) |
 
-The driver denied Nsight Compute access to GPU performance counters in 4 cases with `ERR_NVGPUCTRPERM`. Those cases lack measured SM occupancy, bandwidth, and executed local-memory traffic. [NVIDIA GPU counter permissions](https://developer.nvidia.com/ERR_NVGPUCTRPERM).
+Nsight Compute captured hardware counter reports for 4 of 4 cases. The capture links provide measured occupancy and memory metrics for those cases.
 
-[Capture manifest](../artifacts/evidence/profiles/profile.json) · [Timeline details](../artifacts/evidence/profiles/timeline.json) · [Kernel resources](../artifacts/evidence/profiles/kernel-resources.json)
+[Capture manifest](../artifacts/evidence/profiles/profile.json) · [Timeline details](../artifacts/evidence/profiles/timeline.json) · [Kernel resources](../artifacts/evidence/profiles/kernel-resources.json) · [Raw counter values and metric definitions](../artifacts/evidence/profiles/counters.json)
 
 ## Device-wide telemetry
 

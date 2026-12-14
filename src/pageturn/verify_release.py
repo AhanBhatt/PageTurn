@@ -721,9 +721,12 @@ def _profile_checks(root):
     return {"status": "incomplete" if missing else "verified", "path": str(chosen), "cases": details}, diagnostics, missing
 
 
+PROFILE_CASES = {"batch1-short", "batch1-long", "batch8-long", "sealing-boundary"}
+
+
 def _validate_counter_limit(profile_report, missing):
     """Allow only the specific WSL host denial with complete substitute launch evidence."""
-    cases = {"batch1-short", "batch1-long", "batch8-long", "sealing-boundary"}
+    cases = PROFILE_CASES
     if set(missing) != {f"profiles.ncu/{case}" for case in cases}:
         return False
     folder = Path(profile_report["path"]).parent
@@ -733,6 +736,12 @@ def _validate_counter_limit(profile_report, missing):
         for case in cases
     ):
         return False
+    _verify_timelines(folder, denied=True)
+    return True
+
+
+def _verify_timelines(folder, *, denied):
+    cases = PROFILE_CASES
     resources = _json(folder / "kernel-resources.json")["cases"]
     profiles = _index(_json(folder / "timeline.json")["profiles"], lambda row: row["case"])
     _coverage(resources, cases, "compiled resource evidence")
@@ -742,8 +751,8 @@ def _validate_counter_limit(profile_report, missing):
         checks = timeline["validation"]
         rows = resources[case]["launches"]
         _check(checks["status"] == "passed" and checks["paired_steps"] == 10, f"bad NVTX steps for {case}")
-        _check(timeline["nsight_compute"].get("error") == "ERR_NVGPUCTRPERM",
-               f"missing counter diagnostic for {case}")
+        _check((timeline["nsight_compute"].get("error") == "ERR_NVGPUCTRPERM") == denied,
+               f"inconsistent counter diagnostic for {case}")
         _check(timeline["launch_count"] == sum(len(step["launches"]) for step in timeline["steps"]),
                f"incorrect launch count for {case}")
         _check(checks["kernel_names_by_step"]["pageturn-int8"] == [row["kernel"] for row in rows],
@@ -766,7 +775,40 @@ def _validate_counter_limit(profile_report, missing):
                     ), f"launch resources differ in {case}")
         database = folder / Path(timeline["database"]).name
         _check(_digest(database) == timeline["database_sha256"], f"bad timeline input for {case}")
-    return True
+    return profiles
+
+
+def _verify_hardware_profiles(profile_report):
+    folder = Path(profile_report["path"]).parent
+    traces = _verify_timelines(folder, denied=False)
+    source = _json(folder / "counters.json")
+    _check(source["timeline_sha256"] == _digest(folder / "timeline.json"), "mismatched timeline digest")
+    profiles = _index(source["profiles"], lambda row: row["case"])
+    _coverage(profiles, PROFILE_CASES, "Nsight Compute counters")
+    for case, profile in profiles.items():
+        path = folder / f"{case}-ncu.ncu-rep"
+        _check(profile["validation"]["status"] == "passed" and profile["report_sha256"] == _digest(path),
+               f"invalid counter capture for {case}")
+        expected = [
+            (step["backend"], launch) for step in traces[case]["steps"] if step["paired_step"] == 1
+            for launch in step["launches"]
+        ]
+        _check(profile["launch_count"] == len(profile["kernels"]) == len(expected),
+               f"incomplete counter launches for {case}")
+        for row, (backend, launch) in zip(profile["kernels"], expected, strict=True):
+            metrics = row["metrics"]
+            _check(row["backend"] == backend and row["name"] == launch["name"]
+                   and row["grid_xyz"] == launch["grid_xyz"] and row["block_xyz"] == launch["block_xyz"]
+                   and metrics["registers_per_thread"] == launch["registers_per_thread"],
+                   f"inconsistent Nsight Compute launch for {case}")
+            for key in ("achieved_occupancy_pct", "sm_throughput_pct", "memory_throughput_pct",
+                        "dram_bytes_per_second", "dram_read_bytes", "dram_write_bytes",
+                        "register_spill_instructions", "local_load_sectors", "local_store_sectors"):
+                value = metrics[key]
+                _check(type(value) in (int, float) and math.isfinite(value) and value >= 0,
+                       f"missing or invalid {key} for {case}")
+    profile_report["timeline_launches"] = sum(t["launch_count"] for t in traces.values())
+    profile_report["counter_launches"] = sum(p["launch_count"] for p in profiles.values())
 
 
 def audit(root: Path, *, allow_counter_denial: bool = False) -> dict:
@@ -841,7 +883,9 @@ def audit(root: Path, *, allow_counter_denial: bool = False) -> dict:
     try:
         results["profiles"], messages, absent = _profile_checks(root)
         diagnostics.extend(messages)
-        if allow_counter_denial and _validate_counter_limit(results["profiles"], absent):
+        if not absent:
+            _verify_hardware_profiles(results["profiles"])
+        elif allow_counter_denial and _validate_counter_limit(results["profiles"], absent):
             restricted = True
             results["profiles"]["status"] = "hardware_counters_denied"
             results["profiles"]["unavailable"] = absent

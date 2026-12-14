@@ -107,10 +107,10 @@ pageturn data prepare --suite release
 pageturn test --suite cpu
 pageturn test --suite gpu
 bash scripts/reproduce_release.sh --dry-run
-bash scripts/reproduce_release.sh --reuse-env --preserve-dispatch --include-fp8 --allow-counter-denial
+bash scripts/reproduce_release.sh --reuse-env --preserve-dispatch --include-fp8
 ```
 
-For a CPU-only check of the published measurements, run `python -m pageturn.verify_release --results artifacts/evidence --allow-counter-denial`. The [recorded audit](artifacts/evidence/audit.json) reports `verified_with_limitations`. This Windows driver denied GPU hardware counters in all four Nsight Compute runs. The flag requires the recorded permission errors, four validated timelines and matching compiled kernel resources. Omit it to require hardware-counter captures. Achieved SM occupancy and memory traffic remain unmeasured.
+For a CPU-only check of the published measurements, run `python -m pageturn.verify_release --results artifacts/evidence`. The [recorded audit](artifacts/evidence/audit.json) reports `verified` with no missing or invalid checks. It reconciles 220 traced launches with 22 launches profiled for hardware counters across the four workloads. At batch 1 and 8,191 visible tokens, PageTurn attention read 4.25 MiB from DRAM versus 8.03 MiB for FlashInfer. The [measured counters](docs/technical_report.md#measured-hardware-counters) show zero executed register spills in these captures. Reduced traffic alone did not deliver lower latency.
 
 See the [reproduction guide](scripts/reproduction.md) for profiler requirements, output paths, strict cross-kernel checks, and optional retuning. Each invocation of the CLI prints a run directory with a manifest, raw JSONL, a CSV summary, a failure log and a Markdown report. The [offline audit](src/pageturn/verify_release.py) checks test coverage, timing rounds, seals, quality denominators and confidence intervals. Downloaded weights, raw datasets and temporary results stay outside Git.
 

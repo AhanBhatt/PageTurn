@@ -749,6 +749,44 @@ def _profile_status(folder, records, traces, output):
     return parts
 
 
+def _profile_counters(data):
+    rows = []
+    names = {
+        "BatchPrefillWithPagedKVCacheKernel": "Attention",
+        "PersistentVariableLengthMergeStatesKernel": "Merge",
+        "_append": "Append", "_decode_paged": "Attention", "_merge": "Merge", "_pack": "Seal",
+    }
+    for case in data["profiles"]:
+        for launch in case["kernels"]:
+            m = launch["metrics"]
+            rows.append([
+                case["batch"], f"{case['visible_length']:,}", "PT" if launch["backend"] == INT8 else "FI",
+                names.get(launch["name"], launch["name"]),
+                *(_profile_value(m[k]) for k in (
+                    "achieved_occupancy_pct", "sm_throughput_pct", "memory_throughput_pct",
+                )),
+                *(_profile_value(m[k] / 1024 if m[k] is not None else None, ",.1f")
+                  for k in ("dram_read_bytes", "dram_write_bytes")),
+                m["registers_per_thread"], _profile_value(m["register_spill_instructions"], ",.0f"),
+            ])
+    return [
+        "### Measured hardware counters",
+        (
+            "Each row covers one kernel launch in a separately replayed, warmed step. FI is FlashInfer "
+            "BF16 and PT is PageTurn INT8. Occupancy counts resident warps during active cycles. SM and "
+            "memory throughput are percentages of peak sustained throughput over elapsed cycles. "
+            "DRAM columns count physical traffic in KiB. Registers are per thread and spills are executed "
+            "register spill instructions. Replay and cache flushing can affect these short kernels. "
+            "Use the independent timed runs above for latency."
+        ),
+        _table(
+            ["B", "Visible", "Path", "Kernel", "Occupancy %", "SM %", "Memory %", "Read KiB",
+             "Write KiB", "Registers", "Spills"],
+            rows,
+        ),
+    ]
+
+
 def _profiles(root, run_dir, output):
     manifest = _profile_manifest(root)
     if manifest is None:
@@ -756,7 +794,8 @@ def _profiles(root, run_dir, output):
     folder = manifest.parent
     timeline = folder / "timeline.json"
     resources = folder / "kernel-resources.json"
-    paths = [file for file in (manifest, timeline, resources) if file.is_file()]
+    counters = folder / "counters.json"
+    paths = [file for file in (manifest, timeline, resources, counters) if file.is_file()]
     record(
         run_dir / "raw.jsonl",
         {"category": "profiles", "source": str(folder), "sha256": {file.name: sha256(file) for file in paths}},
@@ -765,10 +804,13 @@ def _profiles(root, run_dir, output):
     traces = json.loads(timeline.read_text(encoding="utf-8"))["profiles"] if timeline.is_file() else []
     launch_resources = json.loads(resources.read_text(encoding="utf-8")) if resources.is_file() else {}
     labels = {"profile.json": "Capture manifest", "timeline.json": "Timeline details", "kernel-resources.json": "Kernel resources"}
+    labels["counters.json"] = "Raw counter values and metric definitions"
     parts = ["## GPU profiling"]
     if traces:
         parts.extend(_profile_timeline(traces))
     parts.extend(_profile_resources(launch_resources))
+    if counters.is_file():
+        parts.extend(_profile_counters(json.loads(counters.read_text(encoding="utf-8"))))
     parts.extend(_profile_status(folder, captures, traces, output))
     parts.append(" · ".join(f"[{labels[file.name]}]({_link(file, output)})" for file in paths))
     return parts

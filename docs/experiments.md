@@ -116,3 +116,27 @@ this exact fixed-scale implementation.
 ```bash
 python scripts/diagnose_fp8.py --output artifacts/results/fp8-diagnostic.json
 ```
+
+## Where the memory savings went
+
+The [four hardware profiles](technical_report.md#measured-hardware-counters)
+pair each attention launch with the matching backend, shape and NVTX range.
+The batch-1 short attention grid has only 12 blocks for 36 SMs. Measured
+occupancy was 8.41%. At 8,191 visible tokens, 16 splits expose 192 blocks,
+and achieved occupancy rises to 26.14% against the compiled 33.3% ceiling.
+At batch 8 it reaches 32.30%. All three kernels used 128 registers per
+thread. Nsight Compute recorded zero executed register spills.
+
+At batch 1 and 8,191 visible tokens, the PageTurn attention launch read
+4,455,680 bytes from DRAM compared with 8,422,144 for FlashInfer. The
+PageTurn launch used 37.23% of peak sustained SM throughput versus
+16.29% for FlashInfer. In the separate Nsight Systems run its device
+time was longer, 39.69 µs versus 8.08 µs before either merge. More
+compute per byte and the extra split state traffic are plausible costs
+of this implementation. A single replay cannot isolate the latency
+contribution of each instruction or establish a bandwidth limit.
+
+The 64-token trace also shows why the seal belongs inside combined
+timings. The separate pack kernel took 3.29 µs versus 1.97 µs for
+PageTurn attention itself. The full application amortizes that pack
+over a page of appends, while the sealing token pays the entire cost.

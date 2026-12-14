@@ -141,6 +141,11 @@ def _command(tool, case, output):
         "FlashInfer step/",
         "--export",
         str(output),
+        "--metrics",
+        (
+            "dram__bytes_op_read.sum,dram__bytes_op_write.sum,"
+            "l1tex__t_sectors_pipe_lsu_mem_local_op_ld.sum,l1tex__t_sectors_pipe_lsu_mem_local_op_st.sum"
+        ),
         *sections,
         *worker_args,
     ]

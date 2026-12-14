@@ -238,7 +238,9 @@ collect retrieval pageturn eval retrieval --split test "${quality_options[@]}"
 if "$skip_profiling"; then
     omit profiling
 else
+    have_counters=true
     if ! run_step profiling python -m pageturn.bench.profile collect --tool both --run-dir "$attempt/profiles/release"; then
+        have_counters=false
         if ! "$allow_counter_denial"; then
             failures=$((failures + 1))
         else
@@ -246,6 +248,9 @@ else
         fi
     fi
     collect profile-timeline python scripts/analyze_profiles.py --run-dir "$attempt/profiles/release"
+    if "$have_counters"; then
+        collect profile-counters python scripts/analyze_counters.py --run-dir "$attempt/profiles/release"
+    fi
     collect kernel-resources python scripts/kernel_resources.py --output "$attempt/profiles/release/kernel-resources.json"
 fi
 

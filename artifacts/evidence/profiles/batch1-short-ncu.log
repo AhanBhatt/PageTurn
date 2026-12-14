@@ -1,4 +1,4 @@
-==PROF== Connected to process 20359 (/usr/bin/python3.12)
+==PROF== Connected to process 25368 (/usr/bin/python3.12)
 /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/blackwell/blockscaled_contiguous_gather_grouped_gemm_act_fusion.py:4156: DSLDeprecationWarning: cutlass.utils.LayoutEnum is deprecated; use cutlass.tensor_utils.LayoutEnum instead. It will be removed in a future release.
   c_layout: utils.LayoutEnum,
 /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/blackwell/moe_w4a16_kernel.py:2893: DSLDeprecationWarning: cutlass.utils.LayoutEnum is deprecated; use cutlass.tensor_utils.LayoutEnum instead. It will be removed in a future release.
@@ -44,5 +44,10 @@
 /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/cute_dsl/availability.py:136: DSLDeprecationWarning: Arch from arch.py is deprecated. Use Arch from enums.py instead.
   from cutlass.base_dsl.arch import Arch
 {"case": "batch1-short", "batch": 1, "length": 511, "seed": 17, "layout": "random", "hardware": {"device": "NVIDIA GeForce RTX 5070 Laptop GPU", "compute_capability": [12, 0], "torch": "2.11.0+cu130", "cuda": "13.0", "triton": "3.6.0"}, "dispatch": {"splits": 1, "num_warps": 4, "tile_tokens": 64}, "dispatch_fallback": false, "flashinfer_algorithm": "fa2", "flashinfer_tensor_cores": true, "flashinfer_workspace_bytes": 142606336, "seal_events_per_step": 0, "warmup": 20, "profile_repetitions": 1}
-==ERROR== ERR_NVGPUCTRPERM - The user does not have permission to access NVIDIA GPU Performance Counters on the target device 0. For instructions on enabling permissions and to get more information see https://developer.nvidia.com/ERR_NVGPUCTRPERM
-==PROF== Disconnected from process 20359
+==PROF== Profiling "_append" - 0: 0%....50%....100% - 14 passes
+==PROF== Profiling "BatchPrefillWithPagedKVCacheK..." - 1: 0%....50%....100% - 14 passes
+==PROF== Profiling "PersistentVariableLengthMerge..." - 2: 0%....50%....100% - 14 passes
+==PROF== Profiling "_append" - 3: 0%....50%....100% - 14 passes
+==PROF== Profiling "_decode_paged" - 4: 0%....50%....100% - 14 passes
+==PROF== Disconnected from process 25368
+==PROF== Report: /mnt/d/Projects/PageTurn/artifacts/results/profiles/final/batch1-short-ncu.ncu-rep
