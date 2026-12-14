@@ -71,7 +71,7 @@ def latency(summary, out):
 
     fig = Figure(
         "Decode latency across the held-out suite",
-        "Qwen2.5-1.5B  /  PageTurn INT8 vs faster FlashInfer BF16 mode  /  Change in ms per step",
+        "Qwen2.5-1.5B  /  PageTurn INT8 vs fastest FlashInfer BF16 mode  /  Change in ms per step",
         810,
     )
     fig.text(40, 161, "Batch", 18, SLATE)

@@ -383,7 +383,7 @@ def walkthrough(page, temp, demo):
     select_view(page, "Evidence")
     if MATRIX.is_file():
         page.locator("#matrix tbody").first.wait_for()
-        shot("The v1.1 cache-step results compare INT8 with the faster of two FlashInfer BF16 modes.", 6)
+        shot("The v1.1 cache results compare INT8 with the fastest of three FlashInfer BF16 modes.", 6)
         page.select_option("#scope", "model")
         shot("Full-model timings include the rest of the decoder. Positive changes favor FlashInfer.", 6)
         page.select_option("#suite", "smollm2")

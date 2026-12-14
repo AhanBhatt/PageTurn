@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 PT = "pageturn-int8"
-BF16 = ("bf16-core", "bf16-tc")
+BF16 = ("bf16-core", "bf16-tc", "bf16-tc-16")
 SUITES = ("development", "held_out", "smollm2")
 
 
@@ -66,6 +66,7 @@ def _case(rows, cfg, meta, rng):
         warmup, *measured = group
         if any(
             len(r["steps_ms"]) != (cfg["model_steps"] if meta["scope"] == "model" else 0)
+            or (mode == "bf16-tc-16" and r.get("fixed_split_size") != 16)
             or not 0 < r["logical_bytes"] <= r["reserved_bytes"]
             or r["workspace_bytes"] < 0
             or r["logical_bytes"] != warmup["logical_bytes"]
@@ -95,13 +96,20 @@ def _case(rows, cfg, meta, rng):
     return {**result, **stats}, draws
 
 
-def summarize(folder, cfg, *, baseline=False):
+def summarize(folder, cfg, *, baseline=False, original=False):
     rng = np.random.default_rng(cfg["held_out_seed"])
     meta = json.loads((folder / "provenance.json").read_text())
     if meta["matrix"] != hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest():
         raise ValueError("The matrix changed after the run")
     raw = (folder / "rounds.jsonl").read_bytes()
     rows = list(map(json.loads, raw.splitlines()))
+    extended = cfg
+    if original:
+        rows = [r for r in rows if r["mode"] != "bf16-tc-16"]
+    elif not baseline:
+        # Extra BF16 control chosen on development data. Removing its samples
+        # restores the original four-way rotation without reordering any row.
+        extended = {**cfg, "backends": [*cfg["backends"], "bf16-tc-16"]}
     cases, suites = [], []
     count = 0
     for suite in SUITES[:1] if baseline else SUITES:
@@ -112,7 +120,7 @@ def summarize(folder, cfg, *, baseline=False):
                 subset = [r for r in rows if all(r[k] == val for k, val in key.items())]
                 key["model"] = "smollm2" if suite == "smollm2" else "qwen"
                 key["seed"] = cfg["development_seed" if suite == "development" else "held_out_seed"]
-                item, bootstrap = _case(subset, cfg, key, rng)
+                item, bootstrap = _case(subset, extended, key, rng)
                 count += len(subset)
                 cases.append(item)
                 if bootstrap is not None:
@@ -129,13 +137,16 @@ def summarize(folder, cfg, *, baseline=False):
             suites.append(aggregate)
     if count != len(rows):
         raise ValueError("Extraneous rows outside matrix")
-    return {
+    result = {
         "environment": meta["environment"],
         "commit": meta["commit"],
         "rounds_sha256": hashlib.sha256(raw).hexdigest(),
         "suites": suites,
         "cases": cases,
     }
+    if not (baseline or original):
+        result["preregistered"] = summarize(folder, cfg, original=True)
+    return result
 
 
 def main():

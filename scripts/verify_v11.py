@@ -135,7 +135,7 @@ def verify_benchmarks():
         require(read(folder / f"fp8-projections-{family}.json"), "Missing FP8 projection checks")
     for row in read(RESULTS / "graphs.json")["cases"]:
         require(
-            len(row["records"]) == 6 and all(r["correctness"] == "passed" for r in row["records"]),
+            len(row["records"]) == 8 and all(r["correctness"] == "passed" for r in row["records"]),
             "Unpaired graph ablation",
         )
     counters = read(RESULTS / "profiles/counters.json")["profiles"]

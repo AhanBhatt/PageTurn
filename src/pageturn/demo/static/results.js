@@ -166,7 +166,7 @@ function current(cases) {
   }
   const body = rows.map(r => {
     const times = r.mean_ms || {};
-    const ctrl = r.fastest === "bf16-tc" ? "TC" : r.fastest === "bf16-core" ? "Core" : "—";
+    const ctrl = r.fastest === "bf16-tc-16" ? "TC16" : r.fastest === "bf16-tc" ? "TC" : r.fastest === "bf16-core" ? "Core" : "—";
     const ci = r.ci?.length === 2 ? r.ci.map(n => delta(n - 1, 1)).join(" to ") : "—";
     const value = (x) => Number.isFinite(x) ? Number(x).toFixed(4) : "—";
     return `<tr><th scope="row">${count(r.batch)}</th><td>${count(r.visible)}</td>
@@ -176,16 +176,16 @@ function current(cases) {
   $("matrix").innerHTML = `<article class="panel result">
     <div class="row"><h2>${scope === "cache" ? "Complete cache step" : "Full-model decode"} <span>Mean ms / step</span></h2>
       <span class="tag">${escape(model[rows[0].model])}</span></div>
-    <p>Change compares PageTurn INT8 with the faster FlashInfer BF16 mode. Negative values favor PageTurn.</p>
+    <p>Change compares PageTurn INT8 with the fastest measured FlashInfer BF16 mode. Negative values favor PageTurn.</p>
     <div class="scroll" tabindex="0">
     <table><thead><tr><th>Batch</th><th>Visible</th><th>INT8</th><th>BF16</th><th>Mode</th><th>FP8</th>
       <th>Change</th><th>95% CI</th></tr></thead><tbody>${body}</tbody></table></div>
-    <p class="muted">Visible tokens at the first step · TC uses tensor cores · FP8 uses FlashInfer E4M3FN · Dashes mark unavailable data.</p>
+    <p class="muted">Visible tokens at the first step · TC uses tensor cores · TC16 fixes splits at 16 pages · FP8 uses FlashInfer E4M3FN · Dashes mark unavailable data.</p>
   </article>
-  <details class="panel"><summary>Logical KV storage &amp; both BF16 modes</summary>
-    ${table(["Batch", "Visible", "INT8 KV", "BF16 KV", "FP8 KV", "BF16 Core", "BF16 TC"],
+  <details class="panel"><summary>Logical KV storage &amp; BF16 modes</summary>
+    ${table(["Batch", "Visible", "INT8 KV", "BF16 KV", "FP8 KV", "BF16 Core", "BF16 TC", "BF16 TC16"],
       rows.map(r => [r.batch, count(r.visible), mib(r.logical_bytes?.[PT]), mib(r.logical_bytes?.[r.fastest]),
-        mib(r.logical_bytes?.fp8), ms(r.mean_ms?.["bf16-core"]), ms(r.mean_ms?.["bf16-tc"])]))}
+        mib(r.logical_bytes?.fp8), ms(r.mean_ms?.["bf16-core"]), ms(r.mean_ms?.["bf16-tc"]), ms(r.mean_ms?.["bf16-tc-16"])]))}
     <p>Live KV excludes weights, free space in the arena, and workspace. It measures a portion of total VRAM.</p>
   </details><p class="muted">v1.1 · ENV-01 · 64 steps per case</p>`;
 }

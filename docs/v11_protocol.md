@@ -11,3 +11,9 @@ Run FlashInfer BF16 with and without tensor cores where supported. Also test com
 ## Other endpoints
 
 Run the same matrix through the actual models with identical validation token traces and forced continuations, synchronized eager decode and the same pairing. Use the final prompt token for first logits, then feed 63 identical continuation tokens. Report decode separately from prefill, with no inference from cache-only time or larger admitted batches. Keep the original longer release suite, quality gates, profiler runs and capacity experiment separate. Profile both cache and integrated paths outside the timing loop. Compare CUDA Graph replay only against captured competitors with the same static operation and timing boundary. Static graphs that omit host planning cannot count toward either primary or full-model results. State precision, scope, unsupported modes, and limits in the report.
+
+## Additional baseline control, selected before the held-out run
+
+The [development sweep](../artifacts/v1.1/tuning/flashinfer.json) compared eight FlashInfer BF16 configurations on all five development cases. The best fixed setting by geometric mean was a tensor-core plan with a 16-page split, 1.82% below automatic tensor-core planning. The final driver adds this control to every case, including the smaller model. Removing that row from each rotation preserves the original four-way order. The matrix, seeds, timing boundaries and target stay frozen.
+
+The summary keeps the original two-mode comparison under `preregistered` and reports the tougher three-mode comparison at the top level. Both analyses reselect the fastest available BF16 configuration inside each bootstrap draw. An improvement against only the original two modes is insufficient for a claim against the fastest measured baseline. The graphs compare the same three BF16 modes under matched execution conditions.

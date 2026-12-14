@@ -23,8 +23,8 @@ MATRIX = json.loads((ROOT / "configs/v11.json").read_text())
 PT = "pageturn-int8"
 
 
-def order(round_id):
-    modes = MATRIX["backends"]
+def order(round_id, *, baseline):
+    modes = MATRIX["backends"] + ([] if baseline else ["bf16-tc-16"])
     shift = round_id // 2
     cycle = modes[shift:] + modes[:shift]
     return cycle[::-1] if round_id % 2 else cycle
@@ -45,6 +45,8 @@ def backend_for(name, pages, geometry):
 
         budget = cache_budget_for_pages(backend, pages, geometry)
         kwargs["geometry"] = geometry
+        if name == "bf16-tc-16":
+            kwargs["fixed_split_size"] = 16
     return make_backend(backend, budget, **kwargs)
 
 
@@ -207,6 +209,9 @@ def run_one(case, name, rnd, data, geometry, loaded, out, profile):
         workspace_bytes=stats["workspace_bytes"],
         allocator_peak_bytes=peak,
         algorithm=stats["algorithm"],
+        fixed_split_size=stats.get("fixed_split_size"),
+        plans=stats.get("plans"),
+        plan_reuses=stats.get("plan_reuses"),
         steps_ms=times,
         prediction_hash=digest(sampled),
         warmup_plans_ms=plans,
@@ -285,7 +290,7 @@ def main():
                     data = [stream[start : start + v + n - 1].tolist() for start in starts]
                     case["trace_hash"] = digest(data)
                 for rnd in range(-1, MATRIX["measured_rounds"] if not args.profile_only else 1):
-                    for name in order(max(0, rnd)):
+                    for name in order(max(0, rnd), baseline=args.baseline):
                         key = f"{scope}-{suite}-{b}-{v}-{rnd}-{name}"
                         if key in done and not args.profile_only:
                             continue

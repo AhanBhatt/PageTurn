@@ -1,6 +1,7 @@
 """Sweep BF16 FlashInfer planner and split choices on development shapes only."""
 
 import argparse
+import gc
 import json
 from pathlib import Path
 from unittest.mock import patch
@@ -90,6 +91,7 @@ def main():
                 with patch.object(driver, "make_backend", factory):
                     row = driver.run_one(case, "bf16-tc", rnd, data, QWEN, None, args.output, False)
                 if rnd == -1:
+                    gc.collect()  # Drop the temporary validation closure's bound backend.
                     if set(result["error"]) != set(expected):
                         raise AssertionError("Missing correctness samples")
                     result["plan_ms"] = sum(row["warmup_plans_ms"])
