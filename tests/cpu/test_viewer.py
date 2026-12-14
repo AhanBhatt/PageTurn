@@ -1,0 +1,68 @@
+"""Viewer tests use committed recordings and never invoke a GPU worker."""
+
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from pageturn.demo.server import create_app, latest_summary
+from pageturn.demo.trace import BACKENDS, TRACE_ROOT
+
+
+def test_loopback_and_input_validation():
+    with TestClient(create_app()) as client:
+        assert client.get("/").status_code == 200
+        assert client.get("/api/catalog", headers={"Host": "unexpected.example"}).status_code == 400
+        assert client.get("/api/trace/nonexistent").status_code == 404
+        assert client.get("/api/jobs/invalid").status_code == 404
+        assert client.post("/api/jobs", json={"prompt": "   ", "backend": "pageturn-int8"}).status_code == 422
+        assert client.post("/api/jobs", json={"prompt": "hello", "backend": "unknown"}).status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("preset", "prompt", "steps"), [("page_boundary", 63, 160), ("long_context", 8192, 256)]
+)
+def test_recorded_pair(preset, prompt, steps):
+    trace = json.loads((TRACE_ROOT / f"{preset}.json").read_text())
+    assert trace["input_tokens"] == prompt
+    for backend in BACKENDS:
+        events = trace["runs"][backend]["events"]
+        assert events[0]["event_type"] == "request_admitted"
+        assert events[1]["event_type"] == "prefill_complete"
+        assert events[1]["committed_length"] == prompt - 1
+        assert events[-1]["event_type"] == "pages_released"
+        assert events[-1]["live_cache_bytes"] == 0
+        tokens = [e for e in events if e["event_type"] == "token_step"]
+        assert len(tokens) == steps
+        assert all(e["committed_length"] == prompt + i for i, e in enumerate(tokens))
+        if backend == "pageturn-int8":
+            seals = [e for e in events if e["event_type"] == "page_sealed"]
+            assert [e["committed_length"] for e in seals] == [
+                n for n in range(prompt, prompt + steps) if n % 64 == 0
+            ]
+            for e in tokens:
+                assert e["committed_length"] == 64 * len(e["physical_page_ids"]) + e["tail_length"]
+                assert e["tail_length"] < 64
+
+
+def test_ignore_failed_and_development_evidence(tmp_path):
+    category = "eval-conditional-ppl"
+    for name, status, split in [
+        ("a", "completed", "test"),
+        ("b", "failed", "test"),
+        ("c", "completed", "validation"),
+    ]:
+        folder = tmp_path / category / name
+        folder.mkdir(parents=True)
+        (folder / "run.json").write_text(
+            json.dumps(
+                {
+                    "configuration": {"split": split},
+                    "timestamp": "9999" + name,
+                    "git_sha": name,
+                    "status": status,
+                }
+            )
+        )
+        (folder / "summary.csv").write_text("items\n56\n")
+    assert latest_summary(category, tmp_path)["revision"] == "a"
