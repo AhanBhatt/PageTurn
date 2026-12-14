@@ -11,8 +11,8 @@
     "suite": "cpu"
   },
   "config_hash": "843055ee073496db38ee2f41da2f5c13ae400fa33d1c98c99dd5fd61513f571f",
-  "timestamp": "2026-12-14T04:49:49.093051+00:00",
-  "git_sha": "30c2a75573abc9fd5b53372c9485cca4cf2166f9",
+  "timestamp": "2026-12-14T04:56:58.637981+00:00",
+  "git_sha": "433b5587881da7a50552e5a6af77bd4618db6fc5",
   "dirty": false,
   "environment": {
     "system": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
@@ -205,12 +205,12 @@
     "bench/kernel_fixture.py": "181467ef7203935b2401878068dc2a1699633f7242ea33fc3c7cf3e309a3897b",
     "bench/kernels.py": "1a79d6f9d10a8522e307393b5e827848b8949e3e8cc65f2dcdd526bdc1c3ff4c",
     "bench/memory.py": "7983cdb76edba18421a6b787ac524f70dab9b4c7fda547c5cb9df58c8f86baac",
-    "bench/profile.py": "2d31036487121034f6038da42e9a38eedc15774e1edee40e973232ab954f851e"
+    "bench/profile.py": "47d7817d6ca23a2ff4e76091a860f18f0e48bdde18be1c1873c452d0bd0299e8"
   },
   "input_hashes": {
     "configs/dispatch.json": "1f41488c782dcc5b78292dd314dc39421bdaef13ffebdc33bfa8c8aac8a815de",
     "configs/model.yaml": "72afb43e30a7afbd63c6f23f019fa4c1618bc1f1ff277ed56f03183d4eb2f428",
     "requirements.lock": "879ad223f40e135ca6560d397b1cec0697f3354dafd9203487a9425df1a2a95f"
   },
-  "finished": "2026-12-14T04:50:06.394747+00:00"
+  "finished": "2026-12-14T04:57:12.706672+00:00"
 }
