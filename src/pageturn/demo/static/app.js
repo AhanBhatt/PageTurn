@@ -102,7 +102,7 @@ function render() {
   map.replaceChildren(...blocks);
   map.dataset.used = count.length;
   if (oldLength !== reserved || oldMapped !== count.length)
-    map.scrollTop = Math.max(0, (blocks[count.length-1]?.offsetTop || 0) - (blocks[0]?.offsetTop || 0) - 100);
+    map.scrollTop = Math.max(0, (blocks[count.length-1]?.offsetTop || 0) - (blocks[0]?.offsetTop || 0) - Math.max(0,map.clientHeight-38));
   $("tail-name").textContent = isPT ? "Mutable BF16 tail" : "Current BF16 page";
   $("tail-count").textContent = tail + " / 64";
   $("tail").replaceChildren(...Array.from({length:64},(_,i)=>node("i",null,i<tail?"valid":"")));
@@ -286,10 +286,12 @@ function evidence() {
     rows.map(r=>[format(r.context_tokens),r.windows,(+r.bf16_ppl).toFixed(3),(+r.pageturn_ppl).toFixed(3),
       delta(+r.relative_ppl_change,+r.relative_ppl_change<=.02),pct(r.paired_ci_low)+" to "+pct(r.paired_ci_high)]),
       "Held-out WikiText-2 raw windows with 256 continuation tokens each. Orange marks a relative increase above 2%");
-  table("eval-retrieval","RULER retrieval",["Task","Budget","Examples","BF16","PageTurn","BF16 only","PT only","Baseline"],rows=>
-    rows.map(r=>[r.task,format(r.budget),r.examples,pct(r.bf16_accuracy),pct(r.pageturn_accuracy),r.bf16_only,r.pageturn_only,
+  table("eval-retrieval","RULER retrieval",["Task","Budget","BF16","PageTurn","Lost","Gained","Net failures","Paired 95% CI","Baseline"],rows=>
+    rows.map(r=>[r.task,format(r.budget),pct(r.bf16_accuracy),pct(r.pageturn_accuracy),r.bf16_only,r.pageturn_only,
+      [r.bf16_only-r.pageturn_only,r.bf16_only-r.pageturn_only>2?"loss":"gain"],
+      pct(r.paired_ci_low)+" to "+pct(r.paired_ci_high),
       +r.bf16_accuracy < .7 ? ["Below 70%","loss"] : "≥ 70%"]),
-      "Qwen chat formatting. The official case-insensitive substring metric scores each example");
+      "64 paired prompts per cell, Qwen chat formatting and the official substring metric. Orange marks over two net additional failures or a weak BF16 baseline");
 }
 async function navigate(view) {
   stop();

@@ -98,3 +98,53 @@ footer{border-top:1px solid var(--edge);padding:20px 0 28px;margin-top:32px}
 [hidden]{display:none!important}
 @media(max-width:940px){.layout{grid-template-columns:1fr}.bar{gap:24px}.device{display:none}.panel{padding:20px}.metric b{font-size:24px}.headline{margin-top:24px}#source{font-size:11px}}
 @media(max-width:650px){.bar,.controls,.headline,footer{flex-direction:column;align-items:flex-start;height:auto;gap:12px}.bar{padding:14px 4% 0}nav{gap:15px;height:42px}nav button{font-size:13px;padding:0}.tabs{width:100%;justify-content:space-between}.tabs button{font-size:13px;padding:7px 9px}.pair{grid-template-columns:1fr}.panel{padding:16px}.metric b{font-size:19px}.metric span{font-size:12px}.key{gap:12px}.block{min-height:52px}#tail{gap:3px;grid-template-columns:repeat(16,1fr)}#tail i{height:11px}.playback{gap:6px;flex-wrap:wrap}.playback button{padding:7px 9px}#position{font-size:12px}.row{gap:8px}#source{padding:0}}
+/* Keep the transport visible on shorter laptop displays. */
+@media(min-width:941px) and (max-height:880px){
+  .bar{height:58px}
+  .headline{margin:16px 0 14px}
+  h1{font-size:32px;margin-top:3px}
+  .controls{margin-bottom:13px}
+  .tabs button{padding:5px 14px}
+  select{padding:7px 12px}
+  .panel{padding:16px 20px}
+  .metrics{padding:12px 0;margin:11px 0 14px}
+  .metric b{font-size:23px;margin-bottom:4px}
+  .map{margin:9px 0;max-height:112px}
+  .block{min-height:53px}
+  .key{margin:8px 0 13px}
+  #tail{margin:8px 0}
+  #tail i{height:13px}
+  .message{margin-top:7px}
+  .player{padding-top:11px;margin-top:11px}
+  #chart{height:57px;margin-top:6px}
+  .playback{margin-top:8px}
+  #input,textarea{margin:12px 0;padding:10px 12px;line-height:1.4;font-size:14px}
+  #custom{margin-bottom:12px}
+  #output{font-size:15px;line-height:1.5;min-height:85px;max-height:143px;margin:6px 0 12px}
+  dl .row{padding:6px 0}
+  .note{font-size:12px;margin-top:8px}
+  footer{margin-top:20px}
+}
+@media(min-width:941px) and (max-height:760px){
+  .bar{height:52px}
+  .headline{margin:12px 0 10px}
+  h1{font-size:29px}
+  h2{font-size:19px}
+  .panel{padding:13px 18px}
+  .metrics{padding:9px 0;margin:9px 0 10px}
+  .block{min-height:45px}
+  .map{max-height:72px}
+  .key{margin:7px 0 9px}
+  #chart{height:43px}
+  #output{max-height:106px}
+  .playback button{padding:6px 11px}
+}
+@media(max-width:440px){
+  .tabs button{padding:7px 5px;font-size:12px}
+  .metric b{font-size:16px;white-space:nowrap}
+  .metric span,.tag{font-size:11px}
+  .metrics{gap:7px}
+  #position{font-size:11px}
+  .playback button{min-width:0;font-size:12px}
+  .bar nav{gap:12px}
+}
