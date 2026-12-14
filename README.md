@@ -63,6 +63,21 @@ These [paired test windows](artifacts/evidence/eval-conditional-ppl) score 14,33
 
 PageTurn met the 2% target at every tested length. The optional E4M3FN path with fixed global scales missed it in every cell. This small subset measures conditional continuations only. It cannot establish general model quality.
 
+### RULER retrieval subset with Qwen chat formatting
+
+The [1,152 scored responses](artifacts/evidence/eval-retrieval) cover 384 prompts per backend. Counts use the official case-insensitive substring rule, greedy generation, EOS handling and at most 32 new tokens. Each budget includes the output allowance.
+
+| Task | Budget | Actual input tokens | BF16 | PageTurn | FP8 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| niah_single_1 | 2,048 | 1,843–1,851 | 64/64 | 64/64 | 64/64 |
+| niah_single_1 | 8,192 | 7,411–8,013 | 64/64 | 64/64 | 64/64 |
+| niah_single_1 | 16,384 | 16,195–16,203 | 64/64 | 64/64 | 64/64 |
+| niah_multikey_2 | 2,048 | 1,742–1,870 | 64/64 | 64/64 | 63/64 |
+| niah_multikey_2 | 8,192 | 7,924–8,010 | 61/64 | 61/64 | 62/64 |
+| niah_multikey_2 | 16,384 | 15,615–16,206 | 59/64 | 59/64 | 53/64 |
+
+PageTurn and BF16 scored **376/384** with identical per-prompt outcomes. Two generated token sequences differed. Every paired accuracy interval collapses to [0, 0] because the observed differences are all zero. This empirical bootstrap cannot bound the risk of failures on unseen prompts. FP8 lost seven BF16 successes and gained one on 16K multi-key retrieval, a net loss of six in 64 (−9.38 percentage points, paired 95% interval −17.19 to −1.56).
+
 **Numerical limitation.** The explicit BF16 runner matched original Hugging Face execution bitwise with the same attention arithmetic. Optimized FlashInfer compared directly to native SDPA exceeded the proposed logit bounds. Worst relative L2 was 0.04020 and worst mean absolute error was 0.12570. The [validation report](docs/model_validation.md) separates these checks from quantization quality.
 
 ## Reproduce and inspect

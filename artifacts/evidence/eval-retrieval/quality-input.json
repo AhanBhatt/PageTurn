@@ -1,0 +1,79 @@
+{
+  "task": "retrieval",
+  "split": "test",
+  "sources": {
+    "niah_single_1-2048": {
+      "manifest": "eb0eee39a22d3a8a51c00993dab094c864795f968a1fd3adcacc94caae14c201",
+      "data": "2052ee1b1ba7cff994eb2c5c120211288a32a99422425cb8c7fd0ebac3410d8a"
+    },
+    "niah_single_1-8192": {
+      "manifest": "7567939c82eb8eb6e1309d8d56bd650e2b2cd050b661b97d98f9f3af438ce2da",
+      "data": "c7dfa0045f184fb6007ef32d7153e687f4d52f7187cd2565fc413482bb60e409"
+    },
+    "niah_single_1-16384": {
+      "manifest": "3319315a8f5f47598b43a344fe915995a959d4c53ba6c4fef24b5a3606e44c8f",
+      "data": "46ead17a8d079a1758dcac20cb11405aa09e9b65af6ca502722a63bc6456dacc"
+    },
+    "niah_multikey_2-2048": {
+      "manifest": "db60410b41518047135a99f9a14fafd3c4a46180c3909e2053ef15c2ebf56679",
+      "data": "b63f86e9faac8c5ddba6c0543ea9bf60064225bc38cd766ec4e439ff21163817"
+    },
+    "niah_multikey_2-8192": {
+      "manifest": "3b5462ea17dc7cfff2fb53b3b2b1098427febfb05b79a3b2a279a25b991854bb",
+      "data": "5764441dbced2b0c031720dba7dc5b56d990ed85f1cc8fb8e21c48469418c885"
+    },
+    "niah_multikey_2-16384": {
+      "manifest": "d6c81bb00275a1f7c5017e7713dbb0cf8d8aa53701ae0b766e1fc50352e11d8b",
+      "data": "0314a9144a10af40e196910941f94037bac2e4fcae21aa127ce91ad966693d2e"
+    }
+  },
+  "metric": "6740467c17b8dc06b6b30f4f97e54ce8de81db0dd879f1538d0b6b5727f4bd5f",
+  "asset_lock": "8a8a662dd71cb160e13fe795faf2b580f6a666c01bbcb453af62fd8c0cf45b2f",
+  "model_sha256": {
+    "config.json": "98d2ff8cc47488d08a2b0b3acf4eb99ef210779b42bd48605f6b8e36acdbf670",
+    "generation_config.json": "e558847a8b4402616f1273797b015104dc266fe4b520056fca88823ba8f8ebe6",
+    "merges.txt": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+    "tokenizer.json": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "tokenizer_config.json": "5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583",
+    "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+    "LICENSE": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+    "model.safetensors": "dd924a11b4c220f385b51ffa522daea7c9f3d850e31b162bb5661df483c6d3ee"
+  },
+  "backends": [
+    "flashinfer-bf16",
+    "pageturn-int8",
+    "flashinfer-fp8"
+  ],
+  "cache_budget_bytes": 536870912,
+  "implementation": {
+    "backends/__init__.py": "3010e423282200063abd516a2abbad54b1d59ea75cbf6f681cba7c780484b7b6",
+    "backends/base.py": "8fd8d99c31c6b2acc85ba8a12fbc8ec0ec8c8500fdd5963bc65599e00805f68e",
+    "backends/flashinfer_bf16.py": "df277650ad406e2ac1aca3eda0b2a6199959f35c6c5b7632fbc44b67c3571999",
+    "backends/flashinfer_fp8.py": "86b8c3986b79ea0f93323e61e0a2f649ab3c4b3537603fa93edcd0620e71a9a8",
+    "backends/pageturn_int8.py": "055450d2643f4fb43f99a26d95c3516d8437f50865a93b34ce5b45f030a377f0",
+    "cache/__init__.py": "da26b0b8c508676188f0b5f01b2308fc170e123f68f262019891eb6675e4ffb0",
+    "cache/page_pool.py": "b28601aef2b0e8bd257fe5a33dff7a573b3db2128fe1916bc7ab7bdca946542b",
+    "cache/quantization.py": "474c31a12207da684eb01af7e600be3abf88a95896619e8832b2f0fdcdff5772",
+    "cache/reference.py": "a1ea84cb7a64d8e323129352f0257cbc2011f7b1831744f24fbb5c4ab8135427",
+    "cache/request_state.py": "d0f3894f50bb7395deea3dc4029fddcbef2fda41c257eb555e9c5157c68729ad",
+    "eval/__init__.py": "90f90655f8ef6e954c7373fa310cbf532e5042c9094ae07941d50bc005482740",
+    "eval/conditional_ppl.py": "1ea893004e85322ee6fc0b8beaafdee2f69d9c0b1ab0717697dbac4ebc34d3c8",
+    "eval/data.py": "620c32a466ca483443e416895fc3e8fddef44c12c2c17a28345e0f4478bbee7d",
+    "eval/records.py": "16a6d81f2c4383c9c82b9822f438b450e75b03665d7d3e013b85753952ea5398",
+    "eval/retrieval.py": "4d059df4bbf16c9d70691d2ddcc36f1462a2a740a27da080d0f92e41ad14d1bd",
+    "eval/runner.py": "3024d5de7d371d41fc8ab0013ce4d8a14f9eef9976edce079eba6745a8c82d48",
+    "kernels/__init__.py": "02783d8ad828354d13982cc64634a85b690e0d2389eca66cf484a3585de224a6",
+    "kernels/append.py": "95009ca37f2f6a5fdb0b1c922e21eb5c71b7f8a3c16647f40c0d0016cbd5f156",
+    "kernels/decode.py": "7c044cd6d5a5a19f2e5a12cda78fb0159b925489ac00184832239e9af5b6b39b",
+    "kernels/dispatch.py": "b8925d7446372c3ef601f5d7b5bbf92065a1279fc3a49574b6fe8d6792ab4733",
+    "kernels/merge.py": "c4b151255b3d3ed6bbb9de06213fa3d48f387f69f900c4e6ccc42be22517cb8c",
+    "kernels/seal.py": "891127fbc71e90c863c7638ef9ba9c5f4c92ca80ce46255f8e894c5ac478078f",
+    "model/__init__.py": "82888e4de8a2fb133520576a2312f08326f18ef68352ead9803c5c1e36e25e4f",
+    "model/generation.py": "ac327ea65fb539f2dcb2f1dc2bc58b7f89c54b0244146ed2778fd3c78c6ac49c",
+    "model/loader.py": "8c54df4fc3c0afaffb746469eb0839217bd5ca4277058fc36223e4cad78e3464",
+    "model/qwen2_runner.py": "3655449212160e19320f3131ae701969a1a80ce6cdeba78055aa057c87980fda"
+  },
+  "torch": "2.11.0+cu130",
+  "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "dispatch": "1f41488c782dcc5b78292dd314dc39421bdaef13ffebdc33bfa8c8aac8a815de"
+}

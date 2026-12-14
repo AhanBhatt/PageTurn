@@ -111,6 +111,16 @@ by 30.39%, 16.42%, and 31.61%. The [README](README.md) gives absolute
 values and paired uncertainty. The offline audit recomputed the scores
 and intervals directly from the raw data.
 
+## Retrieval
+
+`pageturn eval retrieval --split test --include-fp8` completed all
+[1,152 runs](artifacts/evidence/eval-retrieval). PageTurn and BF16 both
+scored 376 of 384 with no paired success changes. Two PageTurn token
+sequences differed while still matching their official references.
+Each BF16 cell cleared the 70% floor. The FP8 path scored 370 of 384,
+including six net additional misses at 16K multi-key retrieval. The
+audit reproduced all paired scores and intervals.
+
 ## Limits and remaining v1 checks
 
 - One GPU, one stream, fixed requests, one model geometry. Cancellation is
@@ -128,6 +138,6 @@ and intervals directly from the raw data.
 - [x] Tuning, real generation, both recorded viewer presets and capacity.
 - [x] Focused Compute Sanitizer memcheck and synccheck. All three selected boundary and ragged tests passed under both tools with zero errors.
 - [x] Held-out conditional likelihood and paired window intervals.
-- [ ] RULER retrieval and paired intervals.
+- [x] RULER retrieval and paired intervals.
 - [ ] Full integrated and isolated timing matrices, ablations and profiling.
 - [ ] Final release report, reproduction script, demo video, clean release tag.
