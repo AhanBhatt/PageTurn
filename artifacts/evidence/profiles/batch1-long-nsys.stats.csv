@@ -1,0 +1,21 @@
+Generating SQLite file artifacts/results/profiles/publication/batch1-long-nsys.sqlite from artifacts/results/profiles/publication/batch1-long-nsys.nsys-rep
+Processing [artifacts/results/profiles/publication/batch1-long-nsys.sqlite] with [/opt/nvidia/nsight-systems/2026.1.3/target-linux-x64/reports/cuda_api_sum.py]... 
+Time (%),Total Time (ns),Num Calls,Avg (ns),Med (ns),Min (ns),Max (ns),StdDev (ns),Name
+60.4,244870,40,6121.8,4192.0,3839,56620,8336.7,cuLaunchKernelEx
+30.9,125141,20,6257.1,4266.0,2865,28222,6586.3,cudaLaunchKernelExC
+5.7,23107,1,23107.0,23107.0,23107,23107,0.0,cudaDeviceSynchronize
+3.0,12132,1,12132.0,12132.0,12132,12132,0.0,cuProfilerStart
+
+Processing [artifacts/results/profiles/publication/batch1-long-nsys.sqlite] with [/opt/nvidia/nsight-systems/2026.1.3/target-linux-x64/reports/cuda_gpu_kern_sum.py]... 
+Time (%),Total Time (ns),Instances,Avg (ns),Med (ns),Min (ns),Max (ns),StdDev (ns),Name
+77.6,397364,10,39736.4,39686.5,39422,40273,240.2,_decode_paged
+15.8,81075,10,8107.5,8080.5,7744,9005,336.1,"void flashinfer::BatchPrefillWithPagedKVCacheKernel<(bool)1, flashinfer::KernelTraits<(flashinfer::MaskMode)0, (unsigned int)16, (unsigned int)1, (unsigned int)1, (unsigned int)8, (unsigned int)8, (unsigned int)1, (unsigned int)4, (flashinfer::PosEncodingMode)0, __nv_bfloat16, __nv_bfloat16, __nv_bfloat16, float, int, flashinfer::DefaultAttention<(bool)0, (bool)0, (bool)0, (bool)0>, (bool)1, (bool)0, (bool)0>, PagedParams>(T3)"
+3.0,15133,10,1513.3,1510.5,1466,1613,42.0,"void flashinfer::PersistentVariableLengthMergeStatesKernel<(unsigned int)8, (unsigned int)16, (unsigned int)8, (unsigned int)4, __nv_bfloat16, __nv_bfloat16, int>(T5 *, float *, T7 *, T6 *, float *, unsigned int, unsigned int *, unsigned int)"
+1.9,9914,20,495.7,498.5,469,528,16.1,_append
+1.7,8888,10,888.8,880.0,880,910,14.2,_merge
+
+Processing [artifacts/results/profiles/publication/batch1-long-nsys.sqlite] with [/opt/nvidia/nsight-systems/2026.1.3/target-linux-x64/reports/nvtx_sum.py]... 
+Time (%),Total Time (ns),Instances,Avg (ns),Med (ns),Min (ns),Max (ns),StdDev (ns),Style,Range
+63.9,1224168,10,122416.8,37416.0,31392,842320,253239.6,PushPop,:FlashInfer step
+36.1,691912,10,69191.2,47183.0,43386,186942,45668.9,PushPop,:PageTurn step
+

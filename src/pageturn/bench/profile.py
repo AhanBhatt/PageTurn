@@ -121,6 +121,7 @@ def _command(tool, case, output):
             "profile",
             "--trace=cuda,nvtx,osrt",
             "--sample=none",
+            "--discard-environment=true",
             "--cpuctxsw=none",
             "--capture-range=cudaProfilerApi",
             "--capture-range-end=stop",

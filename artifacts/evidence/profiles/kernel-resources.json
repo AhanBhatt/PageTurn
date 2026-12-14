@@ -1,0 +1,275 @@
+{
+  "hardware": {
+    "device": "NVIDIA GeForce RTX 5070 Laptop GPU",
+    "compute_capability": [
+      12,
+      0
+    ],
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "triton": "3.6.0"
+  },
+  "streaming_multiprocessors": 36,
+  "maximum_threads_per_sm": 1536,
+  "dispatch_sha256": "1f41488c782dcc5b78292dd314dc39421bdaef13ffebdc33bfa8c8aac8a815de",
+  "method": "CUDA driver occupancy upper bound and static cubin resources, no counter access",
+  "cases": {
+    "batch1-short": {
+      "batch": 1,
+      "length": 511,
+      "seed": 17,
+      "layout": "random",
+      "choice": {
+        "splits": 1,
+        "num_warps": 4,
+        "tile_tokens": 64
+      },
+      "fallback": false,
+      "launches": [
+        {
+          "kernel": "_append",
+          "cubin_sha256": "ee17eac1d823fb85076ebe4453b39a3686097321e24a02549b83d66afab02252",
+          "grid": [
+            1,
+            2
+          ],
+          "blocks": 2,
+          "threads_per_block": 128,
+          "registers_per_thread": 17,
+          "dynamic_shared_bytes_per_block": 0,
+          "local_bytes_per_thread": 0,
+          "triton_local_words": 0,
+          "local_load_instructions_static": 0,
+          "local_store_instructions_static": 0,
+          "max_resident_blocks_per_sm": 12,
+          "theoretical_occupancy": 1.0
+        },
+        {
+          "kernel": "_decode_paged",
+          "cubin_sha256": "bf6e1a7a4c491de23339b62ffbb83fca8f4f14fcb775bee4a75fe98e6bf72e2a",
+          "grid": [
+            1,
+            12,
+            1
+          ],
+          "blocks": 12,
+          "threads_per_block": 128,
+          "registers_per_thread": 128,
+          "dynamic_shared_bytes_per_block": 2048,
+          "local_bytes_per_thread": 0,
+          "triton_local_words": 0,
+          "local_load_instructions_static": 0,
+          "local_store_instructions_static": 0,
+          "max_resident_blocks_per_sm": 4,
+          "theoretical_occupancy": 0.3333333333333333
+        }
+      ]
+    },
+    "batch1-long": {
+      "batch": 1,
+      "length": 8191,
+      "seed": 17,
+      "layout": "random",
+      "choice": {
+        "splits": 16,
+        "num_warps": 4,
+        "tile_tokens": 64
+      },
+      "fallback": false,
+      "launches": [
+        {
+          "kernel": "_append",
+          "cubin_sha256": "ee17eac1d823fb85076ebe4453b39a3686097321e24a02549b83d66afab02252",
+          "grid": [
+            1,
+            2
+          ],
+          "blocks": 2,
+          "threads_per_block": 128,
+          "registers_per_thread": 17,
+          "dynamic_shared_bytes_per_block": 0,
+          "local_bytes_per_thread": 0,
+          "triton_local_words": 0,
+          "local_load_instructions_static": 0,
+          "local_store_instructions_static": 0,
+          "max_resident_blocks_per_sm": 12,
+          "theoretical_occupancy": 1.0
+        },
+        {
+          "kernel": "_decode_paged",
+          "cubin_sha256": "63aca126b72318fed5622ade2518f5b687dc1632434aeca1977df5a777506340",
+          "grid": [
+            1,
+            12,
+            16
+          ],
+          "blocks": 192,
+          "threads_per_block": 128,
+          "registers_per_thread": 128,
+          "dynamic_shared_bytes_per_block": 2048,
+          "local_bytes_per_thread": 0,
+          "triton_local_words": 0,
+          "local_load_instructions_static": 0,
+          "local_store_instructions_static": 0,
+          "max_resident_blocks_per_sm": 4,
+          "theoretical_occupancy": 0.3333333333333333
+        },
+        {
+          "kernel": "_merge",
+          "cubin_sha256": "28427bd7566bf12cb2f6085f44374f913f528b43e93392ed734b3141d5334de1",
+          "grid": [
+            12
+          ],
+          "blocks": 12,
+          "threads_per_block": 128,
+          "registers_per_thread": 40,
+          "dynamic_shared_bytes_per_block": 1024,
+          "local_bytes_per_thread": 0,
+          "triton_local_words": 0,
+          "local_load_instructions_static": 0,
+          "local_store_instructions_static": 0,
+          "max_resident_blocks_per_sm": 12,
+          "theoretical_occupancy": 1.0
+        }
+      ]
+    },
+    "batch8-long": {
+      "batch": 8,
+      "length": 8191,
+      "seed": 17,
+      "layout": "random",
+      "choice": {
+        "splits": 16,
+        "num_warps": 4,
+        "tile_tokens": 64
+      },
+      "fallback": false,
+      "launches": [
+        {
+          "kernel": "_append",
+          "cubin_sha256": "ee17eac1d823fb85076ebe4453b39a3686097321e24a02549b83d66afab02252",
+          "grid": [
+            8,
+            2
+          ],
+          "blocks": 16,
+          "threads_per_block": 128,
+          "registers_per_thread": 17,
+          "dynamic_shared_bytes_per_block": 0,
+          "local_bytes_per_thread": 0,
+          "triton_local_words": 0,
+          "local_load_instructions_static": 0,
+          "local_store_instructions_static": 0,
+          "max_resident_blocks_per_sm": 12,
+          "theoretical_occupancy": 1.0
+        },
+        {
+          "kernel": "_decode_paged",
+          "cubin_sha256": "63aca126b72318fed5622ade2518f5b687dc1632434aeca1977df5a777506340",
+          "grid": [
+            8,
+            12,
+            16
+          ],
+          "blocks": 1536,
+          "threads_per_block": 128,
+          "registers_per_thread": 128,
+          "dynamic_shared_bytes_per_block": 2048,
+          "local_bytes_per_thread": 0,
+          "triton_local_words": 0,
+          "local_load_instructions_static": 0,
+          "local_store_instructions_static": 0,
+          "max_resident_blocks_per_sm": 4,
+          "theoretical_occupancy": 0.3333333333333333
+        },
+        {
+          "kernel": "_merge",
+          "cubin_sha256": "28427bd7566bf12cb2f6085f44374f913f528b43e93392ed734b3141d5334de1",
+          "grid": [
+            96
+          ],
+          "blocks": 96,
+          "threads_per_block": 128,
+          "registers_per_thread": 40,
+          "dynamic_shared_bytes_per_block": 1024,
+          "local_bytes_per_thread": 0,
+          "triton_local_words": 0,
+          "local_load_instructions_static": 0,
+          "local_store_instructions_static": 0,
+          "max_resident_blocks_per_sm": 12,
+          "theoretical_occupancy": 1.0
+        }
+      ]
+    },
+    "sealing-boundary": {
+      "batch": 1,
+      "length": 64,
+      "seed": 17,
+      "layout": "random",
+      "choice": {
+        "splits": 1,
+        "num_warps": 4,
+        "tile_tokens": 64
+      },
+      "fallback": false,
+      "launches": [
+        {
+          "kernel": "_append",
+          "cubin_sha256": "ee17eac1d823fb85076ebe4453b39a3686097321e24a02549b83d66afab02252",
+          "grid": [
+            1,
+            2
+          ],
+          "blocks": 2,
+          "threads_per_block": 128,
+          "registers_per_thread": 17,
+          "dynamic_shared_bytes_per_block": 0,
+          "local_bytes_per_thread": 0,
+          "triton_local_words": 0,
+          "local_load_instructions_static": 0,
+          "local_store_instructions_static": 0,
+          "max_resident_blocks_per_sm": 12,
+          "theoretical_occupancy": 1.0
+        },
+        {
+          "kernel": "_decode_paged",
+          "cubin_sha256": "2d430f129dd764c34fa9dea70e706cefd1a513251da1ac28737422da6ec8f311",
+          "grid": [
+            1,
+            12,
+            1
+          ],
+          "blocks": 12,
+          "threads_per_block": 128,
+          "registers_per_thread": 128,
+          "dynamic_shared_bytes_per_block": 2048,
+          "local_bytes_per_thread": 0,
+          "triton_local_words": 0,
+          "local_load_instructions_static": 0,
+          "local_store_instructions_static": 0,
+          "max_resident_blocks_per_sm": 4,
+          "theoretical_occupancy": 0.3333333333333333
+        },
+        {
+          "kernel": "_pack",
+          "cubin_sha256": "78f9a7ae145a2501fe19254947cde028d19683dbbc3ac28a4b9a5306b4c747cf",
+          "grid": [
+            1,
+            2,
+            2
+          ],
+          "blocks": 4,
+          "threads_per_block": 128,
+          "registers_per_thread": 112,
+          "dynamic_shared_bytes_per_block": 2048,
+          "local_bytes_per_thread": 0,
+          "triton_local_words": 0,
+          "local_load_instructions_static": 0,
+          "local_store_instructions_static": 0,
+          "max_resident_blocks_per_sm": 4,
+          "theoretical_occupancy": 0.3333333333333333
+        }
+      ]
+    }
+  }
+}

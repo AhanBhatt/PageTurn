@@ -1,7 +1,9 @@
 import csv
 import json
 import math
+import shutil
 from copy import deepcopy
+from pathlib import Path
 
 import pytest
 
@@ -339,3 +341,32 @@ def test_audit_requires_all_model_controls_and_keeps_cross_kernel_failure(tmp_pa
     report = audit(root)
     assert "test-gpu" in report["invalid_checks"]
     assert any("actual_bf16_pages_sdpa_vs_native_sdpa" in item for item in report["diagnostics"])
+
+
+def test_counter_exception_needs_all_paired_traces_and_matching_resources(tmp_path):
+    root = tmp_path / "evidence"
+    folder = root / "profiles"
+    archived = Path(__file__).resolve().parents[2] / "artifacts/evidence/profiles"
+    shutil.copytree(archived, folder)
+    strict = audit(root)
+    assert strict["runs"]["profiles"]["status"] == "incomplete"
+    assert sum(item.startswith("profiles.ncu/") for item in strict["missing_checks"]) == 4
+    limited = audit(root, allow_counter_denial=True)
+    assert limited["runs"]["profiles"]["status"] == "hardware_counters_denied"
+    assert limited["status"] == "incomplete"  # Other release artifacts are still required.
+
+    resources = folder / "kernel-resources.json"
+    original = resources.read_bytes()
+    data = json.loads(original)
+    data["cases"]["batch1-long"]["launches"][0]["registers_per_thread"] += 1
+    _json(resources, data)
+    assert "profiles" in audit(root, allow_counter_denial=True)["invalid_checks"]
+    resources.write_bytes(original)
+
+    database = folder / "batch8-long-nsys.sqlite"
+    with database.open("ab") as stream:
+        stream.write(b"changed")
+    assert "profiles" in audit(root, allow_counter_denial=True)["invalid_checks"]
+    (folder / "batch1-long-ncu.log").write_text("==ERROR== profiler crashed")
+    other = audit(root, allow_counter_denial=True)
+    assert "profiles.ncu/batch1-long" in other["missing_checks"]

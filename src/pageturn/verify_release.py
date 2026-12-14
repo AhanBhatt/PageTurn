@@ -715,11 +715,61 @@ def _profile_checks(root):
             lines = [line.strip() for line in output.splitlines()
                      if re.search(r"error|permission|no kernels", line, re.IGNORECASE)]
             reason = row.get("detail") or " | ".join(lines[-3:]) or f"exit {row.get('exit_code')}"
+            if "ERR_NVGPUCTRPERM" in output:
+                reason = f"ERR_NVGPUCTRPERM in {log.name}"
             diagnostics.append(f"{name}: {reason}")
     return {"status": "incomplete" if missing else "verified", "path": str(chosen), "cases": details}, diagnostics, missing
 
 
-def audit(root: Path) -> dict:
+def _validate_counter_limit(profile_report, missing):
+    """Allow only the specific WSL host denial with complete substitute launch evidence."""
+    cases = {"batch1-short", "batch1-long", "batch8-long", "sealing-boundary"}
+    if set(missing) != {f"profiles.ncu/{case}" for case in cases}:
+        return False
+    folder = Path(profile_report["path"]).parent
+    if not all(
+        (folder / f"{case}-ncu.log").is_file()
+        and "ERR_NVGPUCTRPERM" in (folder / f"{case}-ncu.log").read_text(errors="replace")
+        for case in cases
+    ):
+        return False
+    resources = _json(folder / "kernel-resources.json")["cases"]
+    profiles = _index(_json(folder / "timeline.json")["profiles"], lambda row: row["case"])
+    _coverage(resources, cases, "compiled resource evidence")
+    _coverage(profiles, cases, "Nsight Systems timeline evidence")
+    for case in cases:
+        timeline = profiles[case]
+        checks = timeline["validation"]
+        rows = resources[case]["launches"]
+        _check(checks["status"] == "passed" and checks["paired_steps"] == 10, f"bad NVTX steps for {case}")
+        _check(timeline["nsight_compute"].get("error") == "ERR_NVGPUCTRPERM",
+               f"missing counter diagnostic for {case}")
+        _check(timeline["launch_count"] == sum(len(step["launches"]) for step in timeline["steps"]),
+               f"incorrect launch count for {case}")
+        _check(checks["kernel_names_by_step"]["pageturn-int8"] == [row["kernel"] for row in rows],
+               f"compiled and traced kernels disagree for {case}")
+        _check(all(_hash(row["cubin_sha256"]) and _positive(row["registers_per_thread"])
+                   and 0 < row["theoretical_occupancy"] <= 1 and row["local_bytes_per_thread"] >= 0
+                   for row in rows), f"bad compiled resources for {case}")
+        steps = _index(timeline["steps"], lambda step: (step["backend"], step["paired_step"]))
+        _coverage(steps, itertools.product(BACKENDS, range(1, 11)), f"paired launch ranges for {case}")
+        for (backend, _), step in steps.items():
+            _check([launch["name"] for launch in step["launches"]] == checks["kernel_names_by_step"][backend],
+                   f"unexpected kernel order in {case}")
+            if backend == "pageturn-int8":
+                for actual, compiled in zip(step["launches"], rows, strict=True):
+                    _check(actual["grid_blocks"] == compiled["blocks"] and all(
+                        actual[field] == compiled[field] for field in (
+                            "threads_per_block", "registers_per_thread",
+                            "dynamic_shared_bytes_per_block", "local_bytes_per_thread",
+                        )
+                    ), f"launch resources differ in {case}")
+        database = folder / Path(timeline["database"]).name
+        _check(_digest(database) == timeline["database_sha256"], f"bad timeline input for {case}")
+    return True
+
+
+def audit(root: Path, *, allow_counter_denial: bool = False) -> dict:
     """Reconcile saved benchmarks, evaluation inputs, and quality totals on the CPU."""
     root = Path(root)
     project = root.resolve().parent.parent
@@ -787,10 +837,20 @@ def audit(root: Path) -> dict:
             invalid.append(name)
             diagnostics.append(f"{name}: {error}")
 
+    restricted = False
     try:
         results["profiles"], messages, absent = _profile_checks(root)
         diagnostics.extend(messages)
-        missing.extend(absent)
+        if allow_counter_denial and _validate_counter_limit(results["profiles"], absent):
+            restricted = True
+            results["profiles"]["status"] = "hardware_counters_denied"
+            results["profiles"]["unavailable"] = absent
+            limitations.append(
+                "Nsight Compute hardware counters are unavailable (ERR_NVGPUCTRPERM). "
+                "Verified Nsight Systems launches and compiled resources only."
+            )
+        else:
+            missing.extend(absent)
     except validation_errors as error:
         results["profiles"] = {"status": "invalid"}
         diagnostics.append(f"profiles: {error}")
@@ -803,7 +863,8 @@ def audit(root: Path) -> dict:
         limitations.append("Prepared assets unavailable. Audit checked recorded pins, hashes, and paired inputs.")
     return {
         "root": str(root),
-        "status": "invalid" if invalid else "incomplete" if missing else "verified",
+        "status": ("invalid" if invalid else "incomplete" if missing else
+                   "verified_with_limitations" if restricted else "verified"),
         "runs": results,
         "diagnostics": diagnostics,
         "limitations": limitations,
@@ -816,10 +877,14 @@ def audit(root: Path) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results", type=Path, default=Path("artifacts/results"))
+    parser.add_argument(
+        "--allow-counter-denial", action="store_true",
+        help="Accept only explicit ERR_NVGPUCTRPERM with four verified timelines and CUDA resource reports",
+    )
     args = parser.parse_args()
-    report = audit(args.results)
+    report = audit(args.results, allow_counter_denial=args.allow_counter_denial)
     print(json.dumps(report, indent=2, allow_nan=False))
-    return int(report["status"] != "verified")
+    return int(report["status"] not in ("verified", "verified_with_limitations"))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,21 @@
+Generating SQLite file artifacts/results/profiles/publication/batch8-long-nsys.sqlite from artifacts/results/profiles/publication/batch8-long-nsys.nsys-rep
+Processing [artifacts/results/profiles/publication/batch8-long-nsys.sqlite] with [/opt/nvidia/nsight-systems/2026.1.3/target-linux-x64/reports/cuda_api_sum.py]... 
+Time (%),Total Time (ns),Num Calls,Avg (ns),Med (ns),Min (ns),Max (ns),StdDev (ns),Name
+89.1,3586738,1,3586738.0,3586738.0,3586738,3586738,0.0,cudaDeviceSynchronize
+6.9,276056,40,6901.4,5208.0,4803,58622,8455.0,cuLaunchKernelEx
+3.8,151371,20,7568.6,6690.5,5226,25652,4484.4,cudaLaunchKernelExC
+0.3,10902,1,10902.0,10902.0,10902,10902,0.0,cuProfilerStart
+
+Processing [artifacts/results/profiles/publication/batch8-long-nsys.sqlite] with [/opt/nvidia/nsight-systems/2026.1.3/target-linux-x64/reports/cuda_gpu_kern_sum.py]... 
+Time (%),Total Time (ns),Instances,Avg (ns),Med (ns),Min (ns),Max (ns),StdDev (ns),Name
+58.5,2698829,10,269882.9,269373.0,268096,274931,1995.0,_decode_paged
+40.5,1867199,10,186719.9,187262.5,183728,191531,2477.5,"void flashinfer::BatchPrefillWithPagedKVCacheKernel<(bool)1, flashinfer::KernelTraits<(flashinfer::MaskMode)0, (unsigned int)16, (unsigned int)1, (unsigned int)1, (unsigned int)8, (unsigned int)8, (unsigned int)1, (unsigned int)4, (flashinfer::PosEncodingMode)0, __nv_bfloat16, __nv_bfloat16, __nv_bfloat16, float, int, flashinfer::DefaultAttention<(bool)0, (bool)0, (bool)0, (bool)0>, (bool)1, (bool)0, (bool)0>, PagedParams>(T3)"
+0.4,18014,10,1801.4,1804.5,1702,1907,66.4,"void flashinfer::PersistentVariableLengthMergeStatesKernel<(unsigned int)8, (unsigned int)16, (unsigned int)8, (unsigned int)4, __nv_bfloat16, __nv_bfloat16, int>(T5 *, float *, T7 *, T6 *, float *, unsigned int, unsigned int *, unsigned int)"
+0.3,15547,20,777.4,763.0,733,909,37.4,_append
+0.3,14081,10,1408.1,1408.0,1291,1525,66.2,_merge
+
+Processing [artifacts/results/profiles/publication/batch8-long-nsys.sqlite] with [/opt/nvidia/nsight-systems/2026.1.3/target-linux-x64/reports/nvtx_sum.py]... 
+Time (%),Total Time (ns),Instances,Avg (ns),Med (ns),Min (ns),Max (ns),StdDev (ns),Style,Range
+62.3,1204210,10,120421.0,45378.5,42348,769959,228405.1,PushPop,:FlashInfer step
+37.7,727915,10,72791.5,57254.0,55692,187842,40806.8,PushPop,:PageTurn step
+
