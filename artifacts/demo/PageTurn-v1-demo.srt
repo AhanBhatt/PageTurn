@@ -1,0 +1,51 @@
+1
+00:00:00,000 --> 00:00:04,300
+PageTurn compresses completed key and value history while Qwen decodes.
+
+2
+00:00:04,300 --> 00:00:09,000
+The current page stays BF16. A sealed page stores INT8 values and FP32 scales.
+
+3
+00:00:09,000 --> 00:00:13,200
+The 63-token prompt prefills 62 tokens. The final prompt token runs through decode.
+
+4
+00:00:13,200 --> 00:00:17,500
+When the next input fills the tail, attention reads it in BF16 before the tail is sealed.
+
+5
+00:00:17,500 --> 00:00:22,500
+The sealed page becomes visible after every layer finishes.
+
+6
+00:00:22,500 --> 00:00:33,000
+Later tokens read INT8 pages directly alongside the BF16 tail. Playback is slowed for display.
+
+7
+00:00:33,000 --> 00:00:40,000
+The 8K replay feeds the same prompt and continuation token IDs to both backends.
+
+8
+00:00:40,000 --> 00:00:50,000
+These bars measure live cache storage. The reserved pool and overall VRAM are separate.
+
+9
+00:00:50,000 --> 00:00:58,000
+The capacity test gives each backend the same 512 MiB cache budget.
+
+10
+00:00:58,000 --> 00:01:09,000
+Each admitted request starts with 8,192 prompt tokens and reserves 256 continuation tokens.
+
+11
+00:01:09,000 --> 00:01:23,000
+Generation latency includes the model. Time to first token also includes prefill and final-token replay.
+
+12
+00:01:23,000 --> 00:01:34,000
+The quality checks use held-out WikiText and a subset of RULER retrieval tasks.
+
+13
+00:01:34,000 --> 00:01:42,000
+The capacity result is specific to this GPU, model, workload and cache budget.

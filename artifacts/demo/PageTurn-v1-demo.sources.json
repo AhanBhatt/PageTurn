@@ -1,0 +1,26 @@
+{
+  "inputs": {
+    "artifacts/examples/page_boundary.json": "ea2af9dabc2856f9b089337fcb81643735caf6edccb165c7f72fcd2124ca1796",
+    "artifacts/examples/long_context.json": "f4344fb6684461f9a0eea0cb1fa85718a2ade2072f414189b470447d21f7c479",
+    "artifacts/evidence/bench-capacity/summary.csv": "85531a3a756acb8c48bf2211ba155640cfb82aa002baf948886cead83458d6b1",
+    "artifacts/evidence/bench-capacity/run.json": "bdabb8bd18a393821f64616d4584315e899a80d5a9f90e10cd575013f9407cbd",
+    "artifacts/evidence/bench-decode/summary.csv": "a6ed4d404654ad800e1631865b879ec4195c796b91e8e3f67d57b6e6b786319b",
+    "artifacts/evidence/bench-decode/run.json": "a1ca45d64e4ac0b5d21e2601589d78f660d41068e2aacd2ee9f68e64de3e1561",
+    "artifacts/evidence/eval-conditional-ppl/summary.csv": "f4871e53f8aea342325e35994e08ff78e25973fb942c79ae0923ee8ced2f4385",
+    "artifacts/evidence/eval-conditional-ppl/run.json": "d7f3295c96337514e171d4228735a7ad848f7dc41760cc8edc7116b7d3b53b89",
+    "artifacts/evidence/eval-retrieval/summary.csv": "dbb8e5684928d633d987fa12b40fc6f2bd3f4b98355e7b876dde00eab7dae2a3",
+    "artifacts/evidence/eval-retrieval/run.json": "7f017476b1529e4775d114a6d43118d60b559cf26d48dc00e890d861940058bf"
+  },
+  "frame_size": [
+    1280,
+    720
+  ],
+  "fps": 24,
+  "timeline_seconds": [
+    0.0,
+    102.0
+  ],
+  "timing_source": "Release benchmark \u00b7 5 measured runs per backend",
+  "held_out_wikitext_shown": true,
+  "held_out_ruler_shown": true
+}
