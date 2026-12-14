@@ -46,12 +46,18 @@ def latest_summary(category: str, root: Path = RESULTS) -> dict | None:
             continue
         summary = file.with_name("summary.csv")
         if summary.is_file():
+            extra = summary.with_name("fp8-summary.csv")
+            fp8 = None
+            if category.startswith("eval-") and extra.is_file() and config.get("include_fp8"):
+                with extra.open(newline="") as stream:
+                    fp8 = list(csv.DictReader(stream))
             with summary.open(newline="") as f:
                 options.append(
                     {
                         "revision": manifest["git_sha"],
                         "timestamp": manifest["timestamp"],
                         "rows": list(csv.DictReader(f)),
+                        "fp8": fp8,
                     }
                 )
     return max(options, key=lambda r: r["timestamp"], default=None)

@@ -76,3 +76,17 @@ def test_trace_rejects_stale_input_or_mixed_runs():
     trace["input_sha256"] = "stale"
     with pytest.raises(ValueError, match="different run"):
         check_bundle(trace)
+
+
+def test_viewer_bundles_optional_quality_with_the_matching_bf16_control():
+    with TestClient(create_app()) as client:
+        evidence = client.get("/api/catalog").json()["evidence"]
+    for category, count in (("eval-conditional-ppl", 3), ("eval-retrieval", 6)):
+        # A local, more recent single-candidate run must not borrow stale FP8 scores.
+        primary = evidence[category]["rows"]
+        assert len(primary) == count
+        extra = evidence[category]["fp8"]
+        if extra is not None:
+            assert len(extra) == count
+            key = "bf16_accuracy" if category == "eval-retrieval" else "bf16_ppl"
+            assert [r[key] for r in primary] == [r[key] for r in extra]

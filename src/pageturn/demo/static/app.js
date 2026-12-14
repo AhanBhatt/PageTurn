@@ -4,7 +4,7 @@ const PT = "pageturn-int8", FI = "flashinfer-bf16";
 const ui = { view:"viewer", preset:"page_boundary", compare:"page_boundary", data:{}, index:0, job:null };
 const format = value => Number(value).toLocaleString("en-US");
 const ms = value => value == null ? "—" : Number(value).toFixed(2) + " ms";
-const pct = value => (100 * Number(value)).toFixed(1) + "%";
+const pct = (value, digits=1) => (100 * Number(value)).toFixed(digits) + "%";
 const bytes = n => n == null ? "—" : n < 1024 ? n + " B" : n < 2**20 ?
     (n/1024).toFixed(1) + " KiB" : (n/2**20).toFixed(2) + " MiB";
 const node = (name, text, css) => {
@@ -237,8 +237,9 @@ function compare() {
 function evidence() {
   const root = $("evidence");
   root.replaceChildren();
-  function table(key,title,headers,makeRows,description) {
+  function table(key,title,headers,makeRows,description,field="rows") {
     const section = node("article",null,"panel"), data = ui.catalog.evidence[key];
+    if (field === "fp8" && !data?.fp8) return;
     root.append(section);
     section.append(node("h2",title));
     if (!data) {
@@ -250,7 +251,7 @@ function evidence() {
     for (const h of headers) tr.append(node("th",h));
     grid.createTHead().append(tr);
     const body = grid.createTBody();
-    for (const cells of makeRows(data.rows)) {
+    for (const cells of makeRows(data[field])) {
       const row = node("tr");
       for (const cell of cells) {
         const td = Array.isArray(cell) ? node("td",cell[0],cell[1]) : node("td",cell);
@@ -262,7 +263,7 @@ function evidence() {
     holder.append(grid);
     section.append(holder,node("p",description+" · "+data.revision.slice(0,7),"note"));
   }
-  const delta = (n,good) => [(n>0?"+":"")+pct(n),good?"gain":"loss"];
+  const delta = (n,good) => [(n>0?"+":"")+pct(n,3),good?"gain":"loss"];
   table("bench-decode","Median decode latency",["Context","Batch 1","Batch 2","Batch 4","Batch 8"],rows=>{
     const contexts = [...new Set(rows.map(r=>+r.prompt_length))].sort((a,b)=>a-b);
     return contexts.map(context=>[format(context),...[1,2,4,8].map(batch=>{
@@ -274,7 +275,7 @@ function evidence() {
       return [both.map(r=>Number(r.median_step_ms).toFixed(2)).join(" / "),gain?"gain":"loss",
         "rgba("+(gain?"81,210,171":"234,133,96")+","+Math.min(.3,.04+Math.abs(1-ratio))+")"];
     })]);
-  },"PageTurn / FlashInfer BF16 in milliseconds. Green means lower PageTurn latency. Orange means higher latency. Dashes mark unplanned cases");
+  },"PageTurn / FlashInfer BF16 in milliseconds. Green means lower PageTurn latency. Orange means higher latency. Dashes mark unplanned cases. At 16,384 prompt tokens the next 255 steps use the non-split fallback");
   table("bench-decode","Memory at final input",["Case","Live INT8 + tail","Live BF16","Reduction","Peak PT","Peak FI"],rows=>
     rows.filter(r=>r.backend===PT).map(a=>{
       const b = rows.find(r=>r.case_id===a.case_id && r.backend===FI);
@@ -284,7 +285,7 @@ function evidence() {
     }),"Peak columns include model weights, cache and PyTorch workspace allocations");
   table("eval-conditional-ppl","WikiText conditional perplexity",["Context","Windows","BF16","PageTurn","Change","Paired 95% CI"],rows=>
     rows.map(r=>[format(r.context_tokens),r.windows,(+r.bf16_ppl).toFixed(3),(+r.pageturn_ppl).toFixed(3),
-      delta(+r.relative_ppl_change,+r.relative_ppl_change<=.02),pct(r.paired_ci_low)+" to "+pct(r.paired_ci_high)]),
+      delta(+r.relative_ppl_change,+r.relative_ppl_change<=.02),pct(r.paired_ci_low,3)+" to "+pct(r.paired_ci_high,3)]),
       "Held-out WikiText-2 raw windows with 256 continuation tokens each. Orange marks a relative increase above 2%");
   table("eval-retrieval","RULER retrieval",["Task","Budget","BF16","PageTurn","Lost","Gained","Net failures","Paired 95% CI","Baseline"],rows=>
     rows.map(r=>[r.task,format(r.budget),pct(r.bf16_accuracy),pct(r.pageturn_accuracy),r.bf16_only,r.pageturn_only,
@@ -292,6 +293,14 @@ function evidence() {
       pct(r.paired_ci_low)+" to "+pct(r.paired_ci_high),
       +r.bf16_accuracy < .7 ? ["Below 70%","loss"] : "≥ 70%"]),
       "64 paired prompts per cell, Qwen chat formatting and the official substring metric. Orange marks over two net additional failures or a weak BF16 baseline");
+  table("eval-conditional-ppl","Optional FP8 · conditional perplexity",["Context","BF16","E4M3FN","Change","Paired 95% CI"],rows=>
+    rows.map(r=>[format(r.context_tokens),(+r.bf16_ppl).toFixed(3),(+r.fp8_ppl).toFixed(3),
+      delta(+r.relative_ppl_change,+r.relative_ppl_change<=.02),pct(r.paired_ci_low,2)+" to "+pct(r.paired_ci_high,2)]),
+      "FlashInfer E4M3FN with fixed K and V scales. Orange marks an increase over 2%","fp8");
+  table("eval-retrieval","Optional FP8 · RULER retrieval",["Task","Budget","BF16","E4M3FN","Lost","Gained","Net failures","Paired 95% CI"],rows=>
+    rows.map(r=>[r.task,format(r.budget),pct(r.bf16_accuracy),pct(r.fp8_accuracy),r.bf16_only,r.fp8_only,
+      [r.bf16_only-r.fp8_only,r.bf16_only-r.fp8_only>2?"loss":"gain"],pct(r.paired_ci_low,2)+" to "+pct(r.paired_ci_high,2)]),
+      "The same 64 prompts in each cell. Orange marks more than two additional failures","fp8");
 }
 async function navigate(view) {
   stop();
