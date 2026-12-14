@@ -99,6 +99,18 @@ won the [development comparison](artifacts/environment/flashinfer-bf16-modes.jso
 [Measured dispatch](configs/dispatch.json) covers specific SM120 batches
 through 16,384 tokens and records non-split fallback outside the table.
 
+## Held-out likelihood
+
+`pageturn eval conditional-ppl --split test --include-fp8` finished all
+168 evaluations, 56 per backend. The [per-window records](artifacts/evidence/eval-conditional-ppl)
+include each prefix length and final-token replay state. Over 14,336 scored
+tokens per backend, PageTurn relative conditional perplexity changes were
+−0.012%, −0.121%, and +0.097% at 2,048, 8,192, and 16,384 tokens. All
+three met the 2% target. The optional globally scaled FP8 path regressed
+by 30.39%, 16.42%, and 31.61%. The [README](README.md) gives absolute
+values and paired uncertainty. The offline audit recomputed the scores
+and intervals directly from the raw data.
+
 ## Limits and remaining v1 checks
 
 - One GPU, one stream, fixed requests, one model geometry. Cancellation is
@@ -115,6 +127,7 @@ through 16,384 tokens and records non-split fallback outside the table.
 - [x] CPU and GPU cache, kernel, reuse, model and 32K checks.
 - [x] Tuning, real generation, both recorded viewer presets and capacity.
 - [x] Focused Compute Sanitizer memcheck and synccheck. All three selected boundary and ragged tests passed under both tools with zero errors.
-- [ ] Held-out conditional likelihood and retrieval with paired intervals.
+- [x] Held-out conditional likelihood and paired window intervals.
+- [ ] RULER retrieval and paired intervals.
 - [ ] Full integrated and isolated timing matrices, ablations and profiling.
 - [ ] Final release report, reproduction script, demo video, clean release tag.

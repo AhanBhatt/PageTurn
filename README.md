@@ -51,6 +51,18 @@ The environment and compiler caches live in WSL. The source of truth for this in
 
 The [32K functional run](artifacts/environment/model-maximum-length.json) used 32,512 prompt tokens and 256 output predictions on the same saved trace. PageTurn used its non-split fallback above 16,384 visible tokens. **Live KV shrank by 47.56%** at the last input. This fraction excludes weights, workspace, inactive pool storage and allocator retention. The [capacity records](artifacts/evidence/bench-capacity) cover one measured run per backend after warmup.
 
+### WikiText conditional continuation perplexity
+
+These [paired test windows](artifacts/evidence/eval-conditional-ppl) score 14,336 ground-truth continuation tokens per backend. The 95% intervals use 10,000 paired window resamples. The percentages compare each candidate with FlashInfer BF16.
+
+| Prompt | Windows | BF16 | PageTurn INT8 | INT8 change [95% CI] | FlashInfer FP8 | FP8 change |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2,048 | 32 | 7.9213 | 7.9204 | −0.012% [−0.106%, +0.079%] | 10.3283 | +30.39% |
+| 8,192 | 16 | 6.6795 | 6.6714 | −0.121% [−0.248%, −0.002%] | 7.7759 | +16.42% |
+| 16,384 | 8 | 8.7960 | 8.8045 | +0.097% [−0.037%, +0.242%] | 11.5764 | +31.61% |
+
+PageTurn met the 2% target at every tested length. The optional E4M3FN path with fixed global scales missed it in every cell. This small subset measures conditional continuations only. It cannot establish general model quality.
+
 **Numerical limitation.** The explicit BF16 runner matched original Hugging Face execution bitwise with the same attention arithmetic. Optimized FlashInfer compared directly to native SDPA exceeded the proposed logit bounds. Worst relative L2 was 0.04020 and worst mean absolute error was 0.12570. The [validation report](docs/model_validation.md) separates these checks from quantization quality.
 
 ## Reproduce and inspect
