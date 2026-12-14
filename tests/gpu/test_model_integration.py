@@ -462,3 +462,85 @@ def test_dense_native_sdpa_teacher_forcing_all_fixed_prompts(loaded, tmp_path):
     path.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     print(f"Dense native SDPA teacher-forced evidence: {path}; " + json.dumps(evidence["worst"]))
     assert evidence["worst"]["relative_l2"] <= 1e-2 and evidence["worst"]["mean_abs"] <= 2e-2
+
+
+@torch.inference_mode()
+def test_native_sdpa_through_real_bf16_pages(loaded, tmp_path, monkeypatch):
+    """Keep production addressing, prefix copies, and appends while controlling only attention math."""
+    from pageturn.backends import flashinfer_bf16
+
+    def sdpa(q, k, v, *, causal=True):
+        return (
+            torch.nn.functional.scaled_dot_product_attention(
+                q.transpose(0, 1).unsqueeze(0),
+                k.transpose(0, 1).unsqueeze(0),
+                v.transpose(0, 1).unsqueeze(0),
+                is_causal=causal,
+                enable_gqa=True,
+            )[0]
+            .transpose(0, 1)
+            .contiguous()
+        )
+
+    class DiagnosticPages(flashinfer_bf16.FlashInferBF16Backend):
+        def reserve(self, request_id, prompt_length, max_new_tokens):
+            super().reserve(request_id, prompt_length, max_new_tokens)
+            self.order = torch.tensor(self._requests[request_id].pages, device=self.device)
+
+        def decode(self, layer, q):
+            (request_id,) = self._step().request_ids
+            visible = self._requests[request_id].length + 1
+
+            def gather(arena):
+                pages = arena[layer].index_select(0, self.order[: (visible + PAGE_SIZE - 1) // PAGE_SIZE])
+                return pages.transpose(1, 2).flatten(0, 1)[:visible]
+
+            return sdpa(q, gather(self._k_pages), gather(self._v_pages), causal=False)
+
+    monkeypatch.setattr(flashinfer_bf16, "causal_prefill", sdpa)
+    backend = DiagnosticPages(CACHE_BUDGET)
+    runner = Qwen2Runner(loaded, backend)
+    rows = []
+    for i, length in enumerate(MODEL_TEST_CASES):
+        prompt = _prompt(loaded, length, i)
+        teacher = _prompt(loaded, 64, i + len(MODEL_TEST_CASES))
+        backend.reserve(i, length, len(teacher) + 1)
+        scores, layers = [], {}
+        try:
+            runner.prefill(i, prompt[:-1])
+            native = _native_decode(loaded, prompt, teacher, hidden_states=True)
+            for index, (token, original) in enumerate(zip([prompt[-1], *teacher], native, strict=True)):
+                saved = {}
+                observe = index in (0, len(teacher))
+                logits = runner.decode(
+                    [i],
+                    [token],
+                    observe_layer=(lambda number, h, saved=saved: saved.update({number: h.clone()}))
+                    if observe
+                    else None,
+                )
+                scores.append(_errors(logits[0], original.logits[0, 0]))
+                if observe:
+                    layers[index] = {
+                        n: _errors(saved[n][0], original.hidden_states[n + 1][0, 0]) for n in (0, 13, 26)
+                    }
+            rows.append(
+                {
+                    "prompt_length": length,
+                    "teacher_forced_steps": len(teacher),
+                    "metrics": _worst(scores),
+                    "layers": layers,
+                }
+            )
+        finally:
+            backend.release(i)
+        assert backend.memory_stats()["live_cache_bytes"] == 0
+    worst = _worst([r["metrics"] for r in rows])
+    evidence = {"cases": rows, "worst": worst}
+    path = tmp_path / "model_paged_sdpa_integration.json"
+    path.write_text(json.dumps(evidence, indent=2) + "\n")
+    print(f"Paged BF16 vs native SDPA evidence: {path} " + json.dumps(worst))
+    assert worst["relative_l2"] <= 1e-2 and worst["mean_abs"] <= 2e-2
+    for row in rows:
+        for checkpoint in row["layers"].values():
+            assert all(measurement["relative_l2"] <= 1e-2 for measurement in checkpoint.values())
