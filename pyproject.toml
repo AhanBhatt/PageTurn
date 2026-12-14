@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pageturn"
+version = "0.1.0"
+description = "Mixed INT8/BF16 paged decode attention on SM120"
+requires-python = ">=3.12,<3.13"
+license = "Apache-2.0"
+dependencies = [
+    "torch==2.11.0",
+    "transformers==4.57.1",
+    "flashinfer-python==0.7.7",
+    "datasets",
+    "huggingface-hub",
+    "safetensors",
+]
+
+[project.optional-dependencies]
+test = ["pytest", "ruff"]
+
+[project.scripts]
+pageturn = "pageturn.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["gpu: requires a CUDA GPU", "model: requires the pinned Qwen model"]
+
+[tool.ruff]
+line-length = 110

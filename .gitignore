@@ -11,3 +11,5 @@ __pycache__/
 .ruff_cache/
 build/
 dist/
+/artifacts/results/
+/artifacts/traces/

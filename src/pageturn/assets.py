@@ -9,8 +9,15 @@ from pathlib import Path
 ASSET_LOCK = Path("artifacts/assets.json")
 MODEL_PATH = Path("assets/model")
 DATASET_PATH = Path("assets/wikitext2")
-MODEL_FILES = ("config.json", "generation_config.json", "merges.txt", "tokenizer.json",
-               "tokenizer_config.json", "vocab.json", "LICENSE")
+MODEL_FILES = (
+    "config.json",
+    "generation_config.json",
+    "merges.txt",
+    "tokenizer.json",
+    "tokenizer_config.json",
+    "vocab.json",
+    "LICENSE",
+)
 
 
 def sha256(path: Path) -> str:
@@ -51,7 +58,9 @@ def download_assets(*, model_only: bool = False) -> dict:
 
     lock = read_lock()
     snapshot_download(
-        lock["model_id"], revision=lock["model_revision"], local_dir=MODEL_PATH,
+        lock["model_id"],
+        revision=lock["model_revision"],
+        local_dir=MODEL_PATH,
         allow_patterns=[*MODEL_FILES, "model.safetensors"],
     )
     model_hashes = verify_hashes(MODEL_PATH, lock["model_sha256"])
@@ -62,18 +71,23 @@ def download_assets(*, model_only: bool = False) -> dict:
         from datasets import load_dataset, load_from_disk
 
         if not DATASET_PATH.exists():
-            dataset = load_dataset(lock["dataset_id"], lock["dataset_config"], revision=lock["dataset_revision"])
+            dataset = load_dataset(
+                lock["dataset_id"], lock["dataset_config"], revision=lock["dataset_revision"]
+            )
             with tempfile.TemporaryDirectory(dir=DATASET_PATH.parent) as staging:
                 staged = Path(staging) / "wikitext2"
                 dataset.save_to_disk(str(staged))
-                write_json(staged / "pageturn-source.json", {
-                    key: lock[key] for key in ("dataset_id", "dataset_revision", "dataset_config")
-                })
+                write_json(
+                    staged / "pageturn-source.json",
+                    {key: lock[key] for key in ("dataset_id", "dataset_revision", "dataset_config")},
+                )
                 staged.rename(DATASET_PATH)
         dataset_source = json.loads((DATASET_PATH / "pageturn-source.json").read_text(encoding="utf-8"))
         if any(lock[key] != value for key, value in dataset_source.items()) or len(dataset_source) != 3:
             raise ValueError(f"Dataset in {DATASET_PATH} does not match the asset lock")
-        receipt["wikitext_rows"] = {split: len(rows) for split, rows in load_from_disk(str(DATASET_PATH)).items()}
+        receipt["wikitext_rows"] = {
+            split: len(rows) for split, rows in load_from_disk(str(DATASET_PATH)).items()
+        }
         ruler = Path("third_party/RULER")
         revision = subprocess.check_output(["git", "-C", str(ruler), "rev-parse", "HEAD"], text=True).strip()
         if revision != lock["ruler_revision"]:

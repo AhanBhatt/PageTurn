@@ -1,0 +1,36 @@
+=== Version Info ===
+FlashInfer version: 0.7.7
+flashinfer-cubin version: 0.7.7
+flashinfer-jit-cache version: 0.7.7+cu130
+=== Torch Version Info ===
+Torch version: 2.11.0+cu130
+CUDA runtime available: Yes
+
+=== Environment Variables ===
+FLASHINFER_CACHE_DIR: /home/bhatt/.cache/flashinfer
+FLASHINFER_CUBIN_DIR: /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer_cubin/cubins
+FLASHINFER_CUDA_ARCH_LIST: {(12, '0f')}
+FLASHINFER_CUDA_VERSION: 13.3
+FLASHINFER_CUBINS_REPOSITORY: https://edge.urm.nvidia.com/artifactory/sw-kernelinferencelibrary-public-generic-local/
+CUDA_VERSION: 13.3
+CUDA_HOME: /usr/local/cuda
+NVCC found: Yes
+
+=== Artifact Path ===
+TRTLLM_GEN_FMHA: f50085594b9adcf9cbde7b8ea108c8587fa99b4c/fmha/trtllm-gen/
+TRTLLM_GEN_BMM: e643028ab99bd4aeeee924c81ddf4d47b4d7bcbd/batched_gemm-966f068-4d954ad/
+TRTLLM_GEN_GEMM: 7b1fc253cd6237950e76310873f4acf4d97a3904/gemm-b738138-25754e6/
+CUDNN_SDPA: a72d85b019dc125b9f711300cb989430f762f5a6/fmha/cudnn/
+DEEPGEMM: 7ec7ac40b9fd48172651b77ff2ebe20d79decc39/deep-gemm/
+DSL_FMHA: 6efb974aae4c012d9fb317c2ef360210b3f352e4/fmha/cute-dsl/
+DSL_FMHA_ARCHS: ('sm_100a', 'sm_103a', 'sm_107a', 'sm_110a')
+
+=== Downloaded Cubins ===
+Downloaded 48081/48081 cubins
+
+=== Module Status ===
+No modules found. Registering default modules...
+✅ Registered 603 modules
+Total modules: 603
+compiled: 603
+Not compiled: 0
