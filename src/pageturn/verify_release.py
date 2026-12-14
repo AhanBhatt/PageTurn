@@ -519,8 +519,11 @@ def _verify_retrieval(path, run, project, rows):
                 "bf16_only": pairs.count((True, False)), f"{label}_only": pairs.count((False, True)),
             }
             n = RETRIEVAL_COUNT
+            prompts = [indexed[BACKENDS[0], case_id]["prompt_length"] for case_id in ids]
             _check(int(row["examples"]) == n and all(int(row[key]) == value for key, value in counts.items()),
                    f"{task}/{budget}: incorrect paired retrieval counts")
+            _check(int(row["min_prompt_tokens"]) == min(prompts) and int(row["max_prompt_tokens"]) == max(prompts),
+                   f"{task}/{budget}: wrong prompt-length range")
             baseline = (counts["both_correct"] + counts["bf16_only"]) / n
             candidate = (counts["both_correct"] + counts[f"{label}_only"]) / n
             _float_equal(row["bf16_accuracy"], baseline, f"{task}/{budget}: BF16 accuracy")
@@ -590,17 +593,20 @@ def _profile_checks(root):
     diagnostics, missing, details = [], [], {}
     for case, tool in sorted(expected):
         name = f"{tool}/{case}"
-        row = profiles.get((case, tool))
-        if row and row["status"] in {"passed", "existing"}:
+        row = profiles.get((case, tool), {})
+        log = chosen.parent / Path(row.get("log", "missing.log")).name
+        output = log.read_text(encoding="utf-8", errors="replace") if log.is_file() else ""
+        ncu_error = tool == "ncu" and re.search(
+            r"ERR_NVGPUCTRPERM|No kernels were profiled|==ERROR==", output, re.IGNORECASE,
+        )
+        if row.get("status") in {"passed", "existing"} and not ncu_error:
             report = chosen.parent / Path(row["report"]).name
             if report.is_file() and report.stat().st_size:
                 details[name] = "verified"
                 continue
-        details[name] = row.get("status", "missing") if row else "missing"
+        details[name] = "failed" if ncu_error else row.get("status", "missing")
         missing.append(f"profiles.{name}")
-        if row and details[name] == "failed":
-            log = chosen.parent / Path(row.get("log", "missing.log")).name
-            output = log.read_text(encoding="utf-8", errors="replace") if log.is_file() else ""
+        if details[name] == "failed":
             lines = [line.strip() for line in output.splitlines()
                      if re.search(r"error|permission|no kernels", line, re.IGNORECASE)]
             reason = row.get("detail") or " | ".join(lines[-3:]) or f"exit {row.get('exit_code')}"

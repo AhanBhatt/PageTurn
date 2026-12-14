@@ -187,3 +187,47 @@ def test_ppl_audit_keeps_failed_quality_target_separate_from_invalid_data(tmp_pa
     report = audit(root)
     assert task in report["invalid_checks"]
     assert any("scored-token denominator" in item for item in report["diagnostics"])
+
+
+def test_ruler_audit_recomputes_floor_and_rejects_unpaired_prompts(tmp_path):
+    root = tmp_path / "artifacts/results"
+    path = root / "eval-retrieval" / "run"
+    _run(path, {"split": "test"})
+    rows, summaries, sources = [], [], {}
+    for task in ("niah_single_1", "niah_multikey_2"):
+        for budget in (2048, 8192, 16384):
+            prompt = budget - 40
+            sources[f"{task}-{budget}"] = {"manifest": DIGEST, "data": DIGEST}
+            summaries.append({
+                "task": task, "budget": budget, "examples": 64,
+                "min_prompt_tokens": prompt, "max_prompt_tokens": prompt,
+                "bf16_accuracy": 0.0, "pageturn_accuracy": 0.0, "accuracy_change": 0.0,
+                "both_correct": 0, "both_wrong": 64, "bf16_only": 0, "pageturn_only": 0,
+                "paired_ci_low": 0.0, "paired_ci_high": 0.0, "baseline_meets_70pct_floor": False,
+            })
+            rows.extend({
+                "backend": backend, "case_id": f"{task}_b{budget}_e{index:02d}",
+                "task": task, "budget": budget, "index": index, "prompt_length": prompt,
+                "references": ["needle"], "generated_token_ids": [42], "cleaned_prediction": "unknown",
+                "success": False,
+                "before_final_prompt_replay": {
+                    "sequence_length": prompt - 1, "sealed_page_count": (prompt - 1) // 64,
+                },
+            } for index in range(64) for backend in BACKENDS)
+    _json(path / "quality-input.json", {
+        "task": "retrieval", "split": "test", "backends": BACKENDS,
+        "asset_lock": DIGEST, "model_sha256": ASSETS["model_sha256"],
+        "sources": sources, "metric": DIGEST, "implementation": {"runner.py": DIGEST},
+    })
+    _jsonl(path / "raw.jsonl", rows)
+    _csv(path / "summary.csv", summaries)
+    report = audit(root)
+    assert report["runs"]["eval-retrieval"]["examples"] == 384
+    target = report["quality_targets"]["eval-retrieval"]["pageturn/niah_single_1/2048"]
+    assert target["baseline_meets_70pct_floor"] is False
+
+    rows[1]["prompt_length"] -= 1
+    _jsonl(path / "raw.jsonl", rows)
+    report = audit(root)
+    assert "eval-retrieval" in report["invalid_checks"]
+    assert any("unpaired RULER input" in item for item in report["diagnostics"])
