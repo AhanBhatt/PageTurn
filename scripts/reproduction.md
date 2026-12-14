@@ -1,139 +1,10 @@
-# Reproduce the PageTurn release
+# Reproducing PageTurn v1.1
 
-Run these commands from the PageTurn checkout under WSL2. The original
-hardware run used `/mnt/d/Projects/PageTurn`, an RTX 5070 Laptop GPU, and
-the Python and CUDA pins in the repository. The [build specification](../docs/build_spec.md)
-lists the host and toolkit prerequisites. For timings, use AC power and
-avoid simultaneous GPU workloads.
-
-```bash
-bash scripts/reproduce_release.sh --dry-run
-bash scripts/reproduce_release.sh --reuse-env --preserve-dispatch
-```
-
-Omit `--reuse-env` to install and check the pinned WSL environment with
-`scripts/bootstrap.sh`. WSL prerequisites such as Python 3.12, CUDA,
-and the host driver must already be available. Omit
-`--preserve-dispatch` to remeasure FlashInfer modes and PageTurn tuning
-and write a fresh dispatch. Preserving dispatch verifies and includes
-the committed [tuning run](../artifacts/evidence/tune/run.json) alongside
-the fresh release measurements. It uses the original measured dispatch
-choices and leaves `configs/dispatch.json` untouched. The run manifest
-still records the hardware and software of each new measurement. The
-script loads PageTurn source from this checkout, including when the
-reused environment was installed in another checkout.
-
-The full script downloads the pinned assets, runs the model and kernel
-doctor, prepares both data suites, runs CPU and GPU tests, records the
-model logit comparisons, invokes Compute Sanitizer, and
-generates text through the compressed cache. It then runs the full
-kernel and model benchmarks, the 512 MiB admission comparison, and
-both paired quality evaluations. It collects profiling data, records
-the two viewer presets, tests cancellation and recovery on the real
-FastAPI worker, builds a Markdown report, renders the video,
-and runs the CPU-only result verifier. Every GPU command runs
-sequentially. Each timing command uses the independent NVIDIA sampler.
-It records one device-wide sample per second where available. The
-original capacity trial predates the sampler and reports allocator
-peaks and device admission figures in its raw record.
-
-Use `--include-fp8` for the separately labeled FlashInfer FP8 quality
-path. Doctor records its own optional FP8 check in either case.
-`--skip-profiling` and `--skip-video` produce a partial attempt and a
-nonzero exit status. The default requires all four Nsight Systems
-captures and all four Nsight Compute captures. When profiling runs,
-the workflow also writes `profiles/release/timeline.json` from the
-Nsight Systems traces and `profiles/release/kernel-resources.json`
-from the compiled CUDA kernels. After successful captures,
-`scripts/analyze_counters.py` imports the raw Nsight Compute metrics
-into `profiles/release/counters.json` and matches the NVTX ranges,
-kernel names, registers and geometry against the traced steps.
-Profiling failures remain in the
-step ledger. The video renderer requires the tools documented by
-`python scripts/render_demo.py --help`.
-
-The release passed with hardware counters enabled.
-Pass `--allow-counter-denial` on a Windows host that denies performance
-counter access under WSL. The verifier accepts this exception only
-when all four Nsight Compute logs contain `ERR_NVGPUCTRPERM` and all
-four corresponding Nsight Systems timelines and compiled resource
-reports pass verification. In that case the verifier reports
-`verified_with_limitations`. Missing tools, other capture errors,
-absent alternative evidence, and failures in other release stages
-still make the attempt fail. The other release stages can still
-produce usable results.
-
-```bash
-bash scripts/reproduce_release.sh --reuse-env --preserve-dispatch --allow-counter-denial
-```
-
-## Evidence and status
-
-Raw CLI runs in `artifacts/results` have their own timestamped
-directories. The script prints a separate, ignored
-`assets/reproduction-<UTC>` directory. It links the CLI runs created
-by that attempt, preserves per-step logs and a
-`reproduction-steps.tsv` ledger, and holds sanitizer logs, profile
-files, the technical report, and the video. The only historical
-benchmark records included by the index are the tuning inputs
-explicitly selected by `--preserve-dispatch`. The Markdown report
-defaults to this attempt folder. Use `--publish-report` to replace
-`docs/technical_report.md` explicitly.
-
-The script prints the tracked outputs it may refresh. By default
-these include the full doctor report and the two viewer trace
-examples. Fresh bootstrapping also refreshes the FlashInfer
-configuration report, and fresh tuning replaces the frozen
-dispatch. The script protects local edits and untracked replacements
-at those paths. Run in a separate clean checkout to retain this checkout's original
-measured examples verbatim.
-
-Setup, asset, doctor, test, and tuning failures stop dependent work.
-Later failed stages leave their evidence and logs. The script always
-applies the original relative L2 limit of 0.01 and mean absolute logit
-error limit of 0.02 to all tested steps in three model controls. The
-dense and production-page-storage SDPA paths both compare with native
-Hugging Face SDPA. The third control pairs paged FlashInfer BF16 with
-original Hugging Face execution using the same FlashInfer math and an
-independent cache. The paged SDPA control checks intermediate layer
-checkpoints as well as logits. The verifier audits all three controls
-from the pytest work directory or the flat archived evidence.
-
-The independent optimized FlashInfer versus native SDPA comparison
-uses the same prompt split and exceeded the original limits. Every
-attempt prints its measured status and records any failed thresholds
-in `model-logit-gates.json`. Pass `--strict-cross-kernel` to make this
-comparison an additional exit-status gate. The full-prompt comparison
-is also recorded as a diagnostic. The verifier checks evidence
-completeness and consistency. It reconciles benchmark offsets and
-quality inputs against the bundled WikiText and RULER receipts when
-prepared assets are absent. Measured performance and quality target
-misses appear in the evidence and report.
-[Model validation and raw comparisons](../docs/model_validation.md)
-
-The viewer is an interactive process outside the batch workflow.
-
-```bash
-source scripts/activate.sh
-pageturn demo --port 8000
-```
+The [benchmark environment](../README.md#benchmark-environment) identifies ENV-01. Work from the root of a fresh clone. Record results in a separate checkout to protect local edits and the published evidence. The historical [v1.0.1 workflow](https://github.com/AhanBhatt/PageTurn/blob/v1.0.1/scripts/reproduction.md) remains available with that release.
 
 ## CPU CI and local GPU validation
 
-The [CPU validation workflow](../.github/workflows/cpu.yml) runs on
-pushes, pull requests, and manual dispatch. It uses Linux x86_64,
-Python 3.12 and the CPU-only PyTorch wheel. The install constrains the
-other required packages to the GPU environment's lock. It lints the
-code, runs all CPU tests, and validates the committed evidence without
-a checkpoint or CUDA. Include the pinned RULER submodule when checking
-out the project.
-
-The manual dispatch menu also accepts the `pageturn-cpu-one-shot` label
-for a repository-scoped Linux x86_64 runner. That route uses the same
-checkout, Python setup, lint, test and audit steps. The automatic
-push and pull-request runs use GitHub's hosted runner.
-
-Run the same checks locally in a dedicated Python 3.12 environment.
+The [CPU workflow](../.github/workflows/cpu.yml) runs on pushes and pull requests. Its locked CPU dependencies do not require a GPU or the model files. Use a dedicated Python 3.12 environment.
 
 ```bash
 git submodule update --init third_party/RULER
@@ -143,41 +14,76 @@ bash scripts/bootstrap_cpu.sh
 CUDA_VISIBLE_DEVICES="" python -m ruff check src scripts tests
 CUDA_VISIBLE_DEVICES="" python -m pytest -q tests/cpu
 python -m pageturn.verify_release --results artifacts/evidence
+python scripts/verify_v11.py
 ```
 
-For GPU validation, use the separate WSL environment from
-`scripts/bootstrap.sh`. On the target GPU, download the pinned assets,
-run the doctor, prepare the performance inputs, and run both the GPU
-suite and focused Compute Sanitizer checks.
+The two audits serve different archives. The first checks the historical v1.0 results including binary profiler captures. The v1.1 audit checks the release ledger, hashes, paired summaries, gates, kernel coverage, long decode runs, capacity, quality and profiler tables. It uses the raw rounds to repeat baseline selection during every bootstrap draw. CUDA binaries, machine-specific logs and full traces stay with the originating checkout.
+
+For a focused local GPU check, use a different environment with the prerequisites from [Installation](../README.md#installation). The bootstrap script installs the pinned packages with the minimal FlashInfer kernel provider and checks that missing dependencies are confined to unused architecture providers.
 
 ```bash
+bash scripts/bootstrap.sh
 source scripts/activate.sh
 pageturn assets download
+pageturn assets download --model smollm2 --model-only
 pageturn doctor
 pageturn data prepare --suite development
 pageturn test --suite gpu
-bash scripts/check_cuda_sanitizer.sh
+bash scripts/check_cuda_sanitizer.sh artifacts/results/sanitizer
 ```
 
-## Propose a new asset lock
+The doctor verifies native BF16 support, a Triton launch, paged attention, prefill and model generation. It prints the matched or generated schedule at each adapter's maximum context. GPU tests check matched-arithmetic model execution separately from native SDPA versus FlashInfer. See [model validation](../docs/model_validation.md) for the cross-kernel exception and [numerics](../docs/numerics.md) for the same-cache oracle. Sanitizers cover targeted append, prefill copy, packing, attention, split reduction and grouped forwarding workloads. They do not instrument the entire model run.
 
-An ordinary download uses the committed full revisions. To resolve
-explicit revisions for review, use the separate proposal tool in the
-activated environment.
+## Full release workflow
+
+Start clean and install the [browser and video dependencies](../docs/atlas.md#capture-tooling) before the run. Install Nsight Systems, Nsight Compute, Compute Sanitizer and cuobjdump with the CUDA tools. Ensure that hardware counters are accessible. A complete run takes hours. Allow the GPU to run one benchmark at a time and close other GPU workloads.
 
 ```bash
-python scripts/refresh_asset_lock.py \
-  --model-revision 989aa79 --dataset-revision b08601e \
-  --output /tmp/pageturn-assets-proposed.json
-git diff --no-index artifacts/assets.json /tmp/pageturn-assets-proposed.json
+git status --porcelain
+bash scripts/reproduce_release.sh --v11 --reuse-env
 ```
 
-Each supplied Hugging Face revision resolves to its full immutable
-commit. Model file hashes come from the pinned checkpoint metadata
-and downloaded content. `--ruler-from-gitlink` uses the exact staged
-Git submodule commit and hashes the required files at that commit.
-Omitted assets keep their current revisions. The proposal is written
-to a new path and leaves the checked-in lock and local assets in
-place. A release with deliberately updated inputs needs a reviewed
-lock and newly prepared assets, measurements, and verification
-evidence.
+The command checks the existing environment and submodule, verifies the pins and prepares both development and release inputs. Pre-existing downloads in the ignored assets directory can be reused after verification. It runs CPU and GPU tests, logit controls, sanitizers and both generation examples. It verifies the frozen profile by reconstructing the selection from development rounds. The v1.0 tuning files linked for the historical audit are separate from v1.1 calibration. Another machine can [generate a profile](../docs/kernel_tuning_v11.md) and run the component benchmarks. The exact release reproduction requires an environment matching the frozen profile.
+
+The measured stages include paired cache and model comparisons, a separate graph experiment, the full isolated kernel suite, 256-prediction fixed workloads, equal-budget capacity, WikiText conditional continuation and RULER retrieval with the fixed-scale FP8 control. The same checkout captures counters, traces and saturation checks. The viewer runs last, using the fresh comparison and release CSV files. Rendering, browser checks and profiling are outside benchmark timings.
+
+Each invocation creates an ignored `assets/reproduction-<UTC>` directory containing a commit receipt, initial status, logs, tab-separated step ledger, links to the CLI run folders, comparison data, quality and profiling evidence. The script also refreshes the v1.1 examples, staged summaries, screenshots and recording in that checkout. A failed or omitted step gives a nonzero exit. The optional `--strict-cross-kernel` flag additionally requires FlashInfer and native SDPA logits to meet both original cross-kernel targets. It is expected to flag the documented discrepancy. The ordinary workflow records that result separately and always enforces the same-arithmetic gates.
+
+## Inspecting measurements
+
+See [the protocol](../docs/v11_protocol.md) for the fixed trajectories, [methodology](../docs/benchmark_method.md) for independent kernel and integrated timings and [kernel calibration](../docs/kernel_tuning_v11.md) for retuning. The scripts below run in the activated GPU environment after release data preparation. Use a new output directory after a code or configuration change.
+
+```bash
+python scripts/tune_flashinfer_v11.py --output artifacts/results/flashinfer-options.json
+python scripts/compare_v11.py --profile-only --output artifacts/results/paired
+python scripts/compare_v11.py --output artifacts/results/paired
+python -m pageturn.comparison artifacts/results/paired artifacts/results/paired-summary.json
+python scripts/graph_v11.py --environment local --output artifacts/results/graph.json
+```
+
+To reproduce the pre-optimization development baseline, keep the v1.1 script in its original checkout and execute it against the historical source tree with the same assets and prepared validation trace. From the v1.1 root in the activated environment, create a separate local clone.
+
+```bash
+root="$PWD"
+git clone --no-hardlinks . artifacts/results/pre-v11
+(
+  cd artifacts/results/pre-v11
+  git checkout --detach 3ac4bbc
+  ln -s "$root/assets" assets
+  export PYTHONPATH="$PWD/src"
+  for option in --profile-only ""; do
+    python "$root/scripts/compare_v11.py" --baseline --output "$root/artifacts/results/baseline" $option
+  done
+)
+python -m pageturn.comparison artifacts/results/baseline artifacts/results/baseline-summary.json --baseline
+```
+
+## Archiving a new run
+
+Run `python -m pageturn.verify_release --results assets/reproduction-<UTC>` on the original attempt before moving files. Only a verified attempt with a clean initial status and a complete passing ledger is eligible for archiving. The release team staged a fresh archive in the candidate checkout, then added the resulting evidence and documentation in the publication commit. Use a new archive location for independent work. The script refuses to overwrite an existing full archive.
+
+The portable copy omits host identity and static hardware fields. It preserves per-round timings, failures, memory usage and evaluation rows. Original hashes identify local profiler reports and original manifests. The environment fingerprint in each portable manifest refers to the source run. Its environment ID links to the benchmark description. The release charts can be regenerated in the final checkout with `python scripts/figures_v11.py`.
+
+## Asset changes
+
+An ordinary download uses the full revisions in [the model and evaluation lock](../artifacts/assets.json) and [the second checkpoint lock](../artifacts/assets-smollm2.json). The [Qwen and dataset proposal tool](refresh_asset_lock.py) resolves explicit revisions into a new file. A changed checkpoint requires review of its configuration, license, file hashes and numerical controls. New inputs need new measurements. Keep earlier evidence with its original pins.
