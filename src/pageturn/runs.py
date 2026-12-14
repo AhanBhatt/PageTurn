@@ -58,6 +58,27 @@ def environment() -> dict:
     }
 
 
+def source_hashes() -> dict[str, str]:
+    """Fingerprint executable inputs even if a checkout has local changes."""
+    root = Path(__file__).resolve().parent
+    files = [root / f for f in ("__init__.py", "assets.py", "runs.py", "cli.py")]
+    for module in ("backends", "cache", "model", "kernels", "eval", "bench"):
+        files.extend(sorted((root / module).rglob("*.py")))
+    return {path.relative_to(root).as_posix(): sha256(path) for path in files}
+
+
+def validate_resume(previous, current):
+    """Unrelated changes to docs/evidence should not discard completed device runs."""
+    for key in ("category", "config_hash", "environment_fingerprint", "assets", "input_hashes"):
+        if previous[key] != current[key]:
+            raise ValueError(f"Cannot mix results with a different {key}")
+    if "source_hashes" in previous:
+        if previous["source_hashes"] != current["source_hashes"]:
+            raise ValueError("Cannot mix results with different executable sources")
+    elif previous["git_sha"] != current["git_sha"]:
+        raise ValueError("Older runs require the same git_sha")
+
+
 @contextmanager
 def run_directory(category: str, params: dict, resume: Path | None = None):
     started = datetime.now(UTC)
@@ -82,15 +103,17 @@ def run_directory(category: str, params: dict, resume: Path | None = None):
         "environment_fingerprint": fingerprint(env),
         "assets": read_lock(),
         "status": "running",
+        "source_hashes": source_hashes(),
         "input_hashes": {
-            str(p): sha256(p) for p in map(Path, ("configs/dispatch.json", "requirements.lock")) if p.exists()
+            str(p): sha256(p)
+            for p in map(Path, ("configs/dispatch.json", "configs/model.yaml", "requirements.lock"))
+            if p.exists()
         },
     }
     if resume:
         previous = json.loads((path / "run.json").read_text())
-        for key in ("config_hash", "git_sha", "environment_fingerprint", "assets", "input_hashes"):
-            if previous[key] != manifest[key]:
-                raise ValueError(f"Cannot mix results with a different {key}")
+        validate_resume(previous, manifest)
+        manifest["prior_revisions"] = previous.get("prior_revisions", []) + [previous["git_sha"]]
         manifest["prior_attempts"] = previous.get("prior_attempts", []) + [previous["timestamp"]]
     write_json(path / "run.json", manifest)
     for name in ("raw.jsonl", "failures.jsonl"):

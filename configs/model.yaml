@@ -1,0 +1,27 @@
+# Declarative contract for the single v1 model and Triton kernel geometry.
+# Changing these fields alone cannot retarget compiled kernels.
+model:
+  id: Qwen/Qwen2.5-1.5B-Instruct
+  revision: 989aa7980e4cf806f80c7fef2b1adb7bc71aa306
+  weights: bfloat16
+  hidden_size: 1536
+  layers: 28
+  query_heads: 12
+  kv_heads: 2
+  head_dim: 128
+  rope_theta: 1000000
+  maximum_tokens: 32768
+cache:
+  layout: HND
+  page_size: 64
+  max_requests: 8
+  batch_sizes: [1, 2, 4, 8]
+  tail_dtype: bfloat16
+  sealed_dtype: int8
+  key_scale_axes: [layer, page, kv_head, channel]
+  value_scale_axes: [layer, page, kv_head, token]
+  scale_dtype: float32
+  minimum_scale: 1.0e-8
+  code_range: [-127, 127]
+  interactive_budget_mib: 1024
+  capacity_budget_mib: 512
