@@ -5,8 +5,8 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from pageturn.demo.server import create_app, latest_summary
-from pageturn.demo.trace import BACKENDS, TRACE_ROOT, check_bundle
+from pageturn.demo.server import create_app, latest_summary, published_cases
+from pageturn.demo.trace import BACKENDS, check_bundle, trace_file
 
 
 def test_loopback_and_input_validation():
@@ -17,13 +17,30 @@ def test_loopback_and_input_validation():
         assert client.get("/api/jobs/invalid").status_code == 404
         assert client.post("/api/jobs", json={"prompt": "   ", "backend": "pageturn-int8"}).status_code == 422
         assert client.post("/api/jobs", json={"prompt": "hello", "backend": "unknown"}).status_code == 422
+        assert (
+            client.post(
+                "/api/jobs", json={"prompt": "hi", "backend": "pageturn-int8", "model": "x"}
+            ).status_code
+            == 422
+        )
+        catalog = client.get("/api/catalog").json()
+        assert catalog["environment"] == "ENV-01" and "gpu" not in catalog
+
+
+def test_matrix_missing_or_incomplete(tmp_path):
+    matrix = tmp_path / "summary.json"
+    assert published_cases(matrix) == []
+    matrix.write_text("{")
+    assert published_cases(matrix) == []
+    matrix.write_text('{"cases": [{"scope": "cache"}]}')
+    assert published_cases(matrix) == [{"scope": "cache"}]
 
 
 @pytest.mark.parametrize(
     ("preset", "prompt", "steps"), [("page_boundary", 63, 160), ("long_context", 8192, 256)]
 )
 def test_recorded_pair(preset, prompt, steps):
-    trace = json.loads((TRACE_ROOT / f"{preset}.json").read_text())
+    trace = json.loads(trace_file(preset).read_text())
     check_bundle(trace)
     assert trace["input_tokens"] == prompt
     for backend in BACKENDS:
@@ -70,7 +87,7 @@ def test_ignore_failed_and_development_evidence(tmp_path):
 
 
 def test_trace_rejects_stale_input_or_mixed_runs():
-    trace = json.loads((TRACE_ROOT / "long_context.json").read_text())
+    trace = json.loads(trace_file("long_context").read_text())
     with pytest.raises(ValueError, match="Raw trace"):
         check_bundle(trace, raw_events=[])
     trace["input_sha256"] = "stale"

@@ -18,23 +18,41 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from pageturn.assets import MODEL_PATH
-from pageturn.demo.trace import TRACE_ROOT
+from pageturn.demo.trace import trace_file
 from pageturn.runs import RESULTS, run_directory
 
 STATIC = Path(__file__).with_name("static")
 PRESETS = ("page_boundary", "long_context")
 CATEGORIES = ("bench-capacity", "bench-decode", "eval-conditional-ppl", "eval-retrieval")
+MATRIX = Path("artifacts/v1.1/summary.json")
+ARCHIVE = MATRIX.parent / "results"
+HISTORY = Path("artifacts/evidence")
 
 
-def latest_summary(category: str, root: Path = RESULTS) -> dict | None:
-    candidates = list((root / category).glob("*/run.json"))
-    bundled = Path("artifacts/evidence") / category / "run.json"
+def published_cases(path: Path = MATRIX) -> list:
+    if not path.is_file():
+        return []
+    try:
+        matrix = json.loads(path.read_text())
+        cases = matrix.get("cases") if isinstance(matrix, dict) else matrix
+        return cases if isinstance(cases, list) else []
+    except (OSError, ValueError) as exc:
+        logging.getLogger(__name__).warning("Cannot load v1.1 results: %s", exc)
+        return []
+
+
+def latest_summary(category: str, root: Path | None = RESULTS, *, archive: Path = HISTORY) -> dict | None:
+    candidates = list((root / category).glob("*/run.json")) if root else []
+    bundled = archive / category / "run.json"
     if bundled.exists():
         candidates.append(bundled)
     options = []
     for file in candidates:
-        manifest = json.loads(file.read_text())
+        try:
+            manifest = json.loads(file.read_text())
+        except (OSError, ValueError):
+            # In-progress run manifests may still be flushing to disk.
+            continue
         if manifest.get("status") != "completed":
             continue
         config = manifest["configuration"]
@@ -55,6 +73,7 @@ def latest_summary(category: str, root: Path = RESULTS) -> dict | None:
                 options.append(
                     {
                         "revision": manifest["git_sha"],
+                        "source": ("v1.0" if archive == HISTORY else "v1.1") if file == bundled else "local",
                         "timestamp": manifest["timestamp"],
                         "rows": list(csv.DictReader(f)),
                         "fp8": fp8,
@@ -64,6 +83,7 @@ def latest_summary(category: str, root: Path = RESULTS) -> dict | None:
 
 
 class Request(BaseModel):
+    model: Literal["qwen", "smollm2"] = "qwen"
     backend: Literal["pageturn-int8", "flashinfer-bf16"]
     prompt: str = Field(min_length=1, max_length=8192)
     max_new_tokens: int = Field(ge=1, le=512, default=128)
@@ -96,6 +116,7 @@ class Worker:
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="pageturn")
         self.jobs = deque(maxlen=8)
         self.loaded = None
+        self.model = None
 
     def submit(self, args: Request) -> Job:
         if self.jobs and self.jobs[-1].status in ("loading", "running"):
@@ -118,14 +139,23 @@ class Worker:
             from pageturn.backends import make_backend
             from pageturn.model.generation import generate
             from pageturn.model.loader import load_model
-            from pageturn.model.qwen2_runner import Qwen2Runner
+            from pageturn.model.runner import DecoderRunner
 
             with run_directory("interactive", job.args.model_dump()) as (path, manifest):
-                if self.loaded is None:
-                    self.loaded = load_model(MODEL_PATH)
+                if self.model != job.args.model:
+                    # Never hold both checkpoints while changing adapters.
+                    self.loaded = self.model = None
+                    self.loaded = load_model(model=job.args.model)
+                    self.model = job.args.model
                 loaded = self.loaded
                 tokens = loaded.encode_prompt(job.args.prompt)
-                runner = Qwen2Runner(loaded, make_backend(job.args.backend, device=loaded.device))
+                backend = make_backend(
+                    job.args.backend,
+                    cache_budget_bytes=512 * 2**20,
+                    device=loaded.device,
+                    geometry=loaded.geometry,
+                )
+                runner = DecoderRunner(loaded, backend)
                 output = []
                 job.status = "running"
 
@@ -180,21 +210,19 @@ def create_app() -> FastAPI:
 
     @app.get("/api/catalog")
     async def catalog():
-        hardware = Path("artifacts/environment/doctor.json")
-        report = json.loads(hardware.read_text()) if hardware.exists() else {}
         return {
-            "presets": [p for p in PRESETS if (TRACE_ROOT / f"{p}.json").is_file()],
-            "gpu": report.get("gpu"),
-            "sm": report.get("sm"),
-            "total_bytes": report.get("total_bytes"),
-            "evidence": {key: latest_summary(key) for key in CATEGORIES},
+            "presets": [p for p in PRESETS if trace_file(p).is_file()],
+            "environment": "ENV-01",
+            "cases": published_cases(),
+            "evidence": {key: latest_summary(key, None) for key in CATEGORIES},
+            "release": {key: latest_summary(key, None, archive=ARCHIVE) for key in CATEGORIES},
         }
 
     @app.get("/api/trace/{name}")
     async def trace(name: str):
         if name not in PRESETS:
             raise HTTPException(404)
-        file = TRACE_ROOT / f"{name}.json"
+        file = trace_file(name)
         if not file.is_file():
             raise HTTPException(404, "Record the paired traces with python -m pageturn.demo.trace")
         return json.loads(file.read_text())

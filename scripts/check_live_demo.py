@@ -13,8 +13,13 @@ from pageturn.demo.server import create_app
 from pageturn.demo.trace import BOUNDARY_PROMPT
 
 
-def check(client, backend, cancel=False):
-    payload = {"backend": backend, "prompt": BOUNDARY_PROMPT, "max_new_tokens": 160 if cancel else 8}
+def check(client, backend, model="qwen", cancel=False):
+    payload = {
+        "model": model,
+        "backend": backend,
+        "prompt": BOUNDARY_PROMPT,
+        "max_new_tokens": 160 if cancel else 8,
+    }
     response = client.post("/api/jobs", json=payload)
     response.raise_for_status()
     endpoint = "/api/jobs/" + response.json()["id"]
@@ -43,9 +48,14 @@ def check(client, backend, cancel=False):
     tokens = [e for e in events if e["event_type"] == "token_step"]
     if not tokens or (not cancel and len(tokens) != 8):
         raise RuntimeError("Unexpected response length")
-    if backend == "pageturn-int8" and not any(e["event_type"] == "page_sealed" for e in events):
+    if (
+        model == "qwen"
+        and backend == "pageturn-int8"
+        and not any(e["event_type"] == "page_sealed" for e in events)
+    ):
         raise RuntimeError("The 63-token prompt did not exercise page sealing")
     return {
+        "model": model,
         "backend": backend,
         "status": expected,
         "predictions": len(tokens),
@@ -63,11 +73,13 @@ def main():
     args = parser.parse_args()
     with TestClient(create_app()) as client:
         records = [
-            check(client, name, cancel)
-            for name, cancel in (
-                ("pageturn-int8", True),
-                ("pageturn-int8", False),
-                ("flashinfer-bf16", False),
+            check(client, name, model, cancel)
+            for model, name, cancel in (
+                ("qwen", "pageturn-int8", True),
+                ("qwen", "pageturn-int8", False),
+                ("qwen", "flashinfer-bf16", False),
+                ("smollm2", "pageturn-int8", False),
+                ("smollm2", "flashinfer-bf16", False),
             )
         ]
     write_json(args.output, {"prompt": BOUNDARY_PROMPT, "runs": records})

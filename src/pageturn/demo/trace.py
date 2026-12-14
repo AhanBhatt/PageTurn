@@ -4,10 +4,19 @@ import json
 from pathlib import Path
 from statistics import median
 
-from pageturn.assets import MODEL_PATH, sha256, write_json
+from pageturn.assets import sha256, write_json
 from pageturn.runs import fingerprint, run_directory
 
-TRACE_ROOT = Path("artifacts/examples")
+HISTORY_ROOT = Path("artifacts/examples")
+TRACE_ROOT = Path("artifacts/v1.1/examples")
+
+
+def trace_file(preset: str) -> Path:
+    name = f"{preset}.json"
+    path = TRACE_ROOT / name
+    return path if path.is_file() else HISTORY_ROOT / name
+
+
 BOUNDARY_PROMPT = (
     "Write a numbered list of twelve facts about how a language model uses a cache to generate words. "
     "Explain each fact in plain English. Include examples of how memory is used."
@@ -72,9 +81,9 @@ def capture() -> None:
     from pageturn.bench.decode import DECODE_DEFAULTS, load_traces, trace_rows
     from pageturn.model.generation import generate
     from pageturn.model.loader import load_model
-    from pageturn.model.qwen2_runner import Qwen2Runner
+    from pageturn.model.runner import DecoderRunner
 
-    loaded = load_model(MODEL_PATH)
+    loaded = load_model(model="qwen")
     prompt = loaded.encode_prompt(BOUNDARY_PROMPT)
     if len(prompt) != 63:
         raise ValueError(f"Expected a 63-token boundary preset, got {len(prompt)}")
@@ -92,6 +101,8 @@ def capture() -> None:
         ),
     ]:
         config = {
+            "environment": "ENV-01",
+            "model": "qwen",
             "preset": preset,
             "prompt": text,
             "input_sha256": fingerprint(inputs),
@@ -119,8 +130,13 @@ def capture() -> None:
                 "runs": {},
             }
             for name in BACKENDS:
-                backend = make_backend(name, config["cache_budget_mib"] * 2**20, device=loaded.device)
-                runner = Qwen2Runner(loaded, backend)
+                backend = make_backend(
+                    name,
+                    config["cache_budget_mib"] * 2**20,
+                    device=loaded.device,
+                    geometry=loaded.geometry,
+                )
+                runner = DecoderRunner(loaded, backend)
                 # Initialize the relevant JITs on this device before recording an illustrative run.
                 generate(runner, [prompt], 4, stop_at_eos=False)
                 events = []

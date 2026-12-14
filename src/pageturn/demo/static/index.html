@@ -1,66 +1,137 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
-<title>PageTurn · KV cache explorer</title>
-<link rel="stylesheet" href="/style.css">
-<script src="/app.js" defer></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <title>PageTurn · Explore</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" type="module"></script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap bar">
-  <a href="/" class="wordmark"><svg width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M3 6L21 2V25L3 30Z" fill="#66dec4"/><path d="M11 9L29 5V28L11 33Z" fill="#e5fcef"/><path d="M19 13L34 9V27L19 31Z" fill="#a9a0ff"/><path d="M19 31V13L11 9" stroke="#112222" stroke-width="2"/></svg>PageTurn</a>
-  <nav aria-label="Workspace">
-    <button data-view="viewer" class="selected">Cache explorer</button>
-    <button data-view="compare">Comparison</button>
-    <button data-view="evidence">Evidence</button>
+  <a href="#explore" class="brand"><img src="/icon.svg" alt="" width="40" height="40">PageTurn</a>
+  <nav aria-label="Main">
+    <a href="#explore" data-icon="compass">Explore</a>
+    <a href="#compare" data-icon="compare">Compare</a>
+    <a href="#evidence" data-icon="evidence">Evidence</a>
   </nav>
-  <div class="device"><i></i><span id="gpu">Local GPU</span></div>
+  <div class="edition"><span>v1.1</span><button id="help" title="Keyboard shortcuts" aria-label="Keyboard shortcuts" data-icon="keys"></button></div>
 </div></header>
-<main class="wrap">
-<div class="headline"><div><div class="eyebrow">QWEN2.5-1.5B-INSTRUCT &nbsp; / &nbsp; BF16 WEIGHTS</div>
-<h1 id="title">Inside the KV cache</h1></div><div id="source"></div></div>
-<div id="error" role="alert" hidden></div>
-<section id="viewer">
-  <div class="controls">
-    <div class="tabs" id="presets"><button data-preset="page_boundary" class="selected">Page boundary</button><button data-preset="long_context">8K context</button><button data-preset="live">Live prompt</button></div>
-    <label>Backend <select id="backend"><option value="pageturn-int8">PageTurn INT8</option><option value="flashinfer-bf16">FlashInfer BF16</option></select></label>
-  </div>
-  <div class="layout">
-    <article class="panel cache">
-      <div class="row"><h2>Page table</h2><span class="tag" id="format">64 tokens / page</span></div>
-      <div id="metrics" class="metrics"></div>
-      <div class="maphead row"><h3>Logical → physical pages</h3><span id="page-count"></span></div>
-      <div id="map" class="map"></div>
-      <div class="key"><span><i class="sealed"></i>INT8 page</span><span><i class="bf16"></i>BF16 data</span><span><i class="empty"></i>Reserved</span></div>
-      <div class="row"><h3 id="tail-name">Mutable tail</h3><span id="tail-count"></span></div>
-      <div id="tail"></div>
-      <div id="message" class="message"></div>
+<main id="main" tabindex="-1" class="wrap">
+  <noscript>Enable JavaScript to view recorded cache events.</noscript>
+  <div id="error" role="alert" hidden></div>
+  <div id="busy" role="status">Loading recorded runs…</div>
+  <section id="explore" hidden aria-labelledby="explore-title">
+    <div class="headline">
+      <h1 id="explore-title">Cache explorer</h1>
+      <div class="switch" role="group" aria-label="Trace source">
+        <button id="recorded" data-icon="film" aria-pressed="true">Recorded replay</button>
+        <button id="live" data-icon="signal" aria-pressed="false">Live GPU</button>
+      </div>
+    </div>
+    <div class="toolbar">
+      <label id="preset-field">Trace <select id="preset"></select></label>
+      <label id="model-field" hidden>Model <select id="model">
+        <option value="qwen">Qwen2.5-1.5B-Instruct</option>
+        <option value="smollm2">SmolLM2-360M-Instruct</option>
+      </select></label>
+      <label>Backend <select id="backend">
+        <option value="pageturn-int8">PageTurn INT8</option>
+        <option value="flashinfer-bf16">FlashInfer BF16</option>
+      </select></label>
+      <span class="muted" id="workload"></span>
+    </div>
+    <form id="request" hidden class="panel">
+      <label>Prompt <textarea rows="2" id="prompt" maxlength="8192" required>Explain why a language model uses a page table.</textarea></label>
+      <label>Max new tokens <input id="limit" type="number" value="128" min="1" max="512" required></label>
+      <button class="primary" type="submit" id="generate" data-icon="play">Generate</button>
+      <button id="cancel" type="button" hidden>Cancel run</button>
+    </form>
+    <div id="notice" role="status" hidden></div>
+    <article id="atlas" class="panel" hidden>
+      <div class="row map-title">
+        <h2>Page map <span>64 tokens per page</span></h2>
+        <div class="legend">
+          <span id="sealed-key"><i class="ink"></i>INT8 sealed</span>
+          <span><i class="pale"></i>BF16</span>
+          <span><i class="empty"></i>Reserved</span>
+        </div>
+      </div>
+      <div class="field">
+        <div class="row">
+          <span id="event"></span>
+          <span id="window"></span>
+        </div>
+        <div id="slabs" role="list" aria-label="Page contents and physical mappings"></div>
+      </div>
       <div class="player">
-        <div class="row"><h3>Step latency <small>· ms</small></h3><strong id="latency"></strong></div>
-        <svg viewBox="0 0 720 80" id="chart" role="img" aria-label="Per-step latency with page seals highlighted" preserveAspectRatio="none"></svg>
-        <input type="range" id="timeline" aria-label="Trace step" value="0" min="0" max="1">
-        <div class="row playback"><button id="play" class="action">▶ &nbsp;Play</button><button id="next">Next seal ↗</button><button id="end">End</button><span id="position"></span></div>
+        <div class="track"><div id="markers"></div>
+          <input type="range" id="timeline" aria-label="Trace event" value="0" min="0" max="1">
+        </div>
+        <div class="transport">
+          <button id="prevBoundary" aria-label="Previous boundary" title="Previous page boundary (Shift + ←)" data-icon="previous"></button>
+          <button id="prev" aria-label="Previous step" title="Previous step (←)" data-icon="back"></button>
+          <button id="play" class="primary" aria-label="Play" title="Play (Space)" data-icon="play"></button>
+          <button id="next" aria-label="Next step" title="Next step (→)" data-icon="forward"></button>
+          <button id="nextBoundary" aria-label="Next boundary" title="Next page boundary (Shift + →)" data-icon="next"></button>
+          <span id="position"></span>
+          <span class="boundary-key"><i></i><span id="marker-key">Page seal</span></span>
+          <select id="speed" aria-label="Playback speed" title="Illustrative playback speed">
+            <option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
+          </select>
+          <button id="end" title="Jump to release (End)" aria-label="Jump to release" data-icon="end">End</button>
+        </div>
       </div>
+      <dl id="metrics" class="metrics"></dl>
     </article>
-    <aside class="panel">
-      <div class="row"><h2>Generation</h2><span id="status" class="tag"></span></div>
-      <div id="custom" hidden>
-        <textarea id="prompt" rows="4" aria-label="Your prompt" maxlength="8192">Explain why a GPU cache needs a page table.</textarea>
-        <div class="row"><label>Max tokens <input type="number" id="limit" value="128" min="1" max="512"></label><button id="run" class="action">Generate ↗</button></div>
+    <div id="generation" hidden>
+      <div class="panel pair">
+        <div><h2 id="input-title">Input prompt</h2><p id="input"></p></div>
+        <div><h2><span id="output-title">Generated text</span><span id="scroll-hint" hidden>Scroll for more</span></h2>
+          <p id="output" tabindex="0" aria-labelledby="output-title"></p></div>
       </div>
-      <div id="input"></div><div class="row"><h3 id="output-label">Model output</h3></div>
-      <div id="output"></div>
-      <dl id="details"></dl>
-      <div class="note" id="note"></div>
-    </aside>
-  </div>
-</section>
-<section id="compare" hidden>
-  <div class="controls"><div class="tabs" id="comparisons"><button data-compare="page_boundary" class="selected">Page boundary</button><button data-compare="long_context">8K context</button><button data-compare="capacity_512mib">512 MiB capacity</button></div></div>
-  <div id="comparison"></div>
-</section>
-<section id="evidence" hidden></section>
-<footer><span>PageTurn &nbsp; / &nbsp; Single-GPU paged attention</span><span>28 layers · 12 query heads · 2 KV heads · 128 channels</span></footer>
+      <details class="panel">
+        <summary>Page table &amp; event details</summary>
+        <div id="details"></div>
+      </details>
+      <p class="muted" id="provenance"></p>
+    </div>
+  </section>
+  <section id="compare" hidden aria-labelledby="compare-title">
+    <div class="headline">
+      <h1 id="compare-title">Compare runs</h1>
+      <label>Workload <select id="comparison"></select></label>
+    </div>
+    <div id="paired"></div>
+  </section>
+  <section id="evidence" hidden aria-labelledby="evidence-title">
+    <div class="headline">
+      <h1 id="evidence-title">Evidence</h1>
+      <label>Dataset <select id="dataset">
+        <option value="current">v1.1 · Cache &amp; model</option>
+        <option value="decode">v1.0 · Decode</option>
+        <option value="quality">v1.0 · Quality</option>
+      </select></label>
+    </div>
+    <div id="evidence-content"></div>
+  </section>
+  <footer class="row"><span>PageTurn &nbsp; / &nbsp; KV cache &amp; paged attention</span><span id="environment">ENV-01</span></footer>
 </main>
-</body></html>
+<dialog id="shortcuts" aria-labelledby="keys-title">
+  <form method="dialog" class="row">
+    <h2 id="keys-title">Keyboard shortcuts</h2><button aria-label="Close" data-icon="close" autofocus></button>
+  </form>
+  <p>While exploring a recorded run, use these keys outside the controls.</p>
+  <dl>
+    <dt>Play or pause</dt><dd><kbd>Space</kbd></dd>
+    <dt>One step</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd>
+    <dt>Page boundary</dt><dd><kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd></dd>
+    <dt>Start or release</dt><dd><kbd>Home</kbd> <kbd>End</kbd></dd>
+    <dt>Show shortcuts</dt><dd><kbd>?</kbd></dd>
+  </dl>
+  <p>Playback uses a fixed pace of ten steps per second at 1×. Latencies come from the recorded run.</p>
+</dialog>
+</body>
+</html>
