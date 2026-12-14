@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from math import ceil
+from time import perf_counter
 
 import torch
 from flashinfer import BatchDecodeWithPagedKVCacheWrapper
@@ -50,8 +51,8 @@ class FlashInferBF16Backend(AttentionBackend):
     name = "flashinfer-bf16"
     kv_dtype = torch.bfloat16
     wrapper_backend = "auto"
-    _store_kwargs = {}
-    _decode_kwargs = {}
+    k_scale: float | None = None
+    v_scale: float | None = None
 
     def __init__(
         self,
@@ -63,7 +64,10 @@ class FlashInferBF16Backend(AttentionBackend):
     ):
         self.device = cuda_device(device)
         self.tensor_cores = tensor_cores
+        self._k_inv_scale = 1.0 if self.k_scale is None else 1.0 / self.k_scale
+        self._v_inv_scale = 1.0 if self.v_scale is None else 1.0 / self.v_scale
         self._stream = torch.cuda.current_stream(self.device)
+        self._plan_source_consumed = torch.cuda.Event()
         self._bytes_per_token = NUM_LAYERS * 2 * NUM_KV_HEADS * HEAD_DIM * self.kv_dtype.itemsize
         self._bytes_per_page = PAGE_SIZE * self._bytes_per_token
         self._page_capacity = min(
@@ -78,6 +82,7 @@ class FlashInferBF16Backend(AttentionBackend):
         self._pending: _Step | None = None
         self._metadata_bytes = 0
         self._algorithm = "unplanned"
+        self._last_plan_ms = 0.0
         # FlashInfer 0.7.7 adds an 8 MiB internal integer device workspace.
         check_capacity(
             self.device,
@@ -126,8 +131,13 @@ class FlashInferBF16Backend(AttentionBackend):
             pages = request.pages[: ceil(len(k) / PAGE_SIZE)]
             self._prefill_pages[request_id] = torch.tensor(pages, dtype=torch.int32, device=self.device)
         copy_prefill_pages(
-            k, v, self._k_pages[layer], self._v_pages[layer],
-            self._prefill_pages[request_id], **self._store_kwargs,
+            k,
+            v,
+            self._k_pages[layer],
+            self._v_pages[layer],
+            self._prefill_pages[request_id],
+            k_inv_scale=self._k_inv_scale,
+            v_inv_scale=self._v_inv_scale,
         )
         return output
 
@@ -168,19 +178,29 @@ class FlashInferBF16Backend(AttentionBackend):
         def host_metadata(values):
             return torch.tensor(values, dtype=torch.int32, device="cpu")
 
-        self._wrapper.plan(
-            host_metadata(indptr),
-            host_metadata(page_ids),
-            host_metadata(last_page_len),
-            NUM_QUERY_HEADS,
-            NUM_KV_HEADS,
-            HEAD_DIM,
-            PAGE_SIZE,
-            pos_encoding_mode="NONE",
-            sm_scale=HEAD_DIM**-0.5,
-            q_data_type=torch.bfloat16,
-            kv_data_type=self.kv_dtype,
-        )
+        plan_start = perf_counter()
+        # The wrapper writes a persistent pinned workspace, then enqueues an
+        # H2D copy from it. Wait only for the previous plan copy before the
+        # next CPU plan can reuse the workspace.
+        if not self._plan_source_consumed.query():
+            self._plan_source_consumed.synchronize()
+        try:
+            self._wrapper.plan(
+                host_metadata(indptr),
+                host_metadata(page_ids),
+                host_metadata(last_page_len),
+                NUM_QUERY_HEADS,
+                NUM_KV_HEADS,
+                HEAD_DIM,
+                PAGE_SIZE,
+                pos_encoding_mode="NONE",
+                sm_scale=HEAD_DIM**-0.5,
+                q_data_type=torch.bfloat16,
+                kv_data_type=self.kv_dtype,
+            )
+        finally:
+            self._plan_source_consumed.record(self._stream)
+        self._last_plan_ms = (perf_counter() - plan_start) * 1000
         self._algorithm = self._wrapper.resolved_backend
         self._metadata_bytes = INDEX_BYTES * (len(page_ids) + 2 * len(indptr) + len(last_page_len))
         self._pending = _Step(
@@ -199,13 +219,24 @@ class FlashInferBF16Backend(AttentionBackend):
     def append(self, layer: int, k: torch.Tensor, v: torch.Tensor) -> None:
         step = self._step()
         append_tail(
-            self._k_pages[layer], self._v_pages[layer], k, v, step.pages, step.offsets,
-            **self._store_kwargs,
+            self._k_pages[layer],
+            self._v_pages[layer],
+            k,
+            v,
+            step.pages,
+            step.offsets,
+            k_inv_scale=self._k_inv_scale,
+            v_inv_scale=self._v_inv_scale,
         )
 
     def decode(self, layer: int, q: torch.Tensor) -> torch.Tensor:
         self._step()
-        return self._wrapper.run(q, (self._k_pages[layer], self._v_pages[layer]), **self._decode_kwargs)
+        return self._wrapper.run(
+            q,
+            (self._k_pages[layer], self._v_pages[layer]),
+            k_scale=self.k_scale,
+            v_scale=self.v_scale,
+        )
 
     def seal_if_full(self, layer: int) -> None:
         # The BF16 current page already occupies its final location.
@@ -225,6 +256,12 @@ class FlashInferBF16Backend(AttentionBackend):
         self._allocator.release(request_id)
         del self._requests[request_id]
         self._prefill_pages.pop(request_id, None)
+
+    def planning_ms(self) -> float:
+        return self._last_plan_ms
+
+    def dispatch_stats(self) -> tuple[str, bool]:
+        return self._algorithm, False
 
     def memory_stats(self) -> dict:
         metadata_bytes = self._metadata_bytes + sum(t.nbytes for t in self._prefill_pages.values())

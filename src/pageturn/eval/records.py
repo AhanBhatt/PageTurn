@@ -10,6 +10,7 @@ import numpy as np
 from pageturn.assets import write_json
 
 BACKENDS = ("flashinfer-bf16", "pageturn-int8")
+FP8_BACKEND = "flashinfer-fp8"
 
 
 def read_jsonl(path: Path) -> list[dict]:
@@ -66,11 +67,11 @@ def paired_ci(differences: list[float], *, log_ratio: bool = False) -> tuple[flo
     return float(low), float(high)
 
 
-def finish_report(run_dir: Path, rows: list[dict], title: str, description: str) -> None:
+def finish_report(run_dir: Path, rows: list[dict], title: str, description: str, *, prefix: str = "") -> None:
     if not rows:
         raise ValueError("cannot write an empty quality summary")
     columns = list(rows[0])
-    with (run_dir / "summary.csv").open("w", encoding="utf-8", newline="") as stream:
+    with (run_dir / f"{prefix}summary.csv").open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=columns)
         writer.writeheader()
         writer.writerows(rows)
@@ -83,7 +84,7 @@ def finish_report(run_dir: Path, rows: list[dict], title: str, description: str)
     header = "| " + " | ".join(columns) + " |\n"
     divider = "| " + " | ".join("---" for _ in columns) + " |\n"
     body = "".join("| " + " | ".join(format_cell(row[key]) for key in columns) + " |\n" for row in rows)
-    (run_dir / "report.md").write_text(
+    (run_dir / f"{prefix}report.md").write_text(
         f"# {title}\n\n{description}\n\n{header}{divider}{body}", encoding="utf-8"
     )
     (run_dir / "failures.jsonl").touch(exist_ok=True)

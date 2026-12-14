@@ -8,9 +8,16 @@ _PAGE_SIZE = 64
 
 
 @triton.jit
+def _scale_for_fp8(x, inverse_scale: tl.constexpr):
+    # E4M3FN represents finite magnitudes through 448. FP8 casts round to nearest.
+    return tl.clamp(x.to(tl.float32) * inverse_scale, -448.0, 448.0)
+
+
+@triton.jit
 def _append(
     K, V, KCache, VCache, Destinations, Offsets,
     H: tl.constexpr, P: tl.constexpr, D: tl.constexpr,
+    K_INV_SCALE: tl.constexpr, V_INV_SCALE: tl.constexpr,
 ):
     request = tl.program_id(0)
     head = tl.program_id(1)
@@ -19,8 +26,13 @@ def _append(
     offset = tl.load(Offsets + request)
     source = (request * H + head) * D + channel
     target = ((destination * H + head) * P + offset) * D + channel
-    tl.store(KCache + target, tl.load(K + source))
-    tl.store(VCache + target, tl.load(V + source))
+    key = tl.load(K + source)
+    value = tl.load(V + source)
+    if KCache.dtype.element_ty == tl.float8e4nv:
+        key = _scale_for_fp8(key, K_INV_SCALE)
+        value = _scale_for_fp8(value, V_INV_SCALE)
+    tl.store(KCache + target, key)
+    tl.store(VCache + target, value)
 
 
 @triton.jit
@@ -29,6 +41,7 @@ def _copy_prefill(
     T: tl.constexpr, H: tl.constexpr, P: tl.constexpr, D: tl.constexpr,
     BLOCK_T: tl.constexpr,
     TAIL_ONLY: tl.constexpr = False, SLOT: tl.constexpr = 0, START: tl.constexpr = 0,
+    K_INV_SCALE: tl.constexpr = 1.0, V_INV_SCALE: tl.constexpr = 1.0,
 ):
     page = tl.program_id(0)
     head = tl.program_id(1)
@@ -44,8 +57,13 @@ def _copy_prefill(
     source = (source_token[:, None] * H + head) * D + channel[None, :]
     target = ((destination * H + head) * P + token[:, None]) * D + channel[None, :]
     valid = source_token[:, None] < T
-    tl.store(KCache + target, tl.load(K + source, valid, other=0), valid)
-    tl.store(VCache + target, tl.load(V + source, valid, other=0), valid)
+    key = tl.load(K + source, valid, other=0)
+    value = tl.load(V + source, valid, other=0)
+    if KCache.dtype.element_ty == tl.float8e4nv:
+        key = _scale_for_fp8(key, K_INV_SCALE)
+        value = _scale_for_fp8(value, V_INV_SCALE)
+    tl.store(KCache + target, key, valid)
+    tl.store(VCache + target, value, valid)
 
 
 def append_tail(
@@ -55,6 +73,9 @@ def append_tail(
     v: torch.Tensor,
     slots: torch.Tensor,
     offsets: torch.Tensor,
+    *,
+    k_inv_scale: float = 1.0,
+    v_inv_scale: float = 1.0,
 ) -> None:
     """Append each NHD row to its selected HND page and zero-based offset."""
     batch, heads, dim = k.shape
@@ -62,7 +83,8 @@ def append_tail(
         raise ValueError("append requires one destination and offset per K/V row")
     if batch:
         _append[(batch, heads)](
-            k, v, k_tail, v_tail, slots, offsets, heads, _PAGE_SIZE, dim, num_warps=4,
+            k, v, k_tail, v_tail, slots, offsets, heads, _PAGE_SIZE, dim,
+            k_inv_scale, v_inv_scale, num_warps=4,
         )
 
 
@@ -93,8 +115,11 @@ def copy_prefill_pages(
     k_pages: torch.Tensor,
     v_pages: torch.Tensor,
     page_ids: torch.Tensor,
+    *,
+    k_inv_scale: float = 1.0,
+    v_inv_scale: float = 1.0,
 ) -> None:
-    """Copy dense NHD K/V to the baseline's unified BF16 HND pages."""
+    """Copy dense NHD K/V to the baseline's unified HND pages."""
     tokens, heads, dim = k.shape
     pages = triton.cdiv(tokens, _PAGE_SIZE)
     if page_ids.shape != (pages,):
@@ -103,5 +128,5 @@ def copy_prefill_pages(
         tile = 16
         _copy_prefill[(pages, heads, _PAGE_SIZE // tile)](
             k, v, k_pages, v_pages, page_ids, tokens, heads, _PAGE_SIZE, dim, tile,
-            num_warps=4,
+            K_INV_SCALE=k_inv_scale, V_INV_SCALE=v_inv_scale, num_warps=4,
         )

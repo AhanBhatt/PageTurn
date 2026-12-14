@@ -52,6 +52,12 @@ class AttentionBackend(ABC):
     @abstractmethod
     def release(self, request_id: RequestId) -> None: ...
 
+    def dispatch_stats(self) -> tuple[str, bool]:
+        return self.name, False
+
+    def planning_ms(self) -> float:
+        return 0.0
+
     @abstractmethod
     def memory_stats(self) -> dict: ...
 

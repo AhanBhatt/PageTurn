@@ -45,13 +45,15 @@ def performance_traces(total: int) -> list[dict]:
         possible_starts = total - prompt - CONTINUATION + 1
         if possible_starts < batch:
             raise ValueError(f"validation split cannot provide the {batch} x {prompt} trace")
-        traces.append({
-            "case_id": f"b{batch}_p{prompt}",
-            "batch": batch,
-            "prompt_length": prompt,
-            "continuation_length": CONTINUATION,
-            "starts": rng.choice(possible_starts, size=batch, replace=False).tolist(),
-        })
+        traces.append(
+            {
+                "case_id": f"b{batch}_p{prompt}",
+                "batch": batch,
+                "prompt_length": prompt,
+                "continuation_length": CONTINUATION,
+                "starts": rng.choice(possible_starts, size=batch, replace=False).tolist(),
+            }
+        )
     return traces
 
 
@@ -94,13 +96,16 @@ def prepare_wikitext(split: str, tokenizer: Any, lock: dict) -> dict:
     }
     write_json(path.with_name(f"{split}.json"), receipt)
     if split == "validation":
-        write_json(PREPARED / "perf-traces.json", {
-            "seed": DEVELOPMENT_SEED,
-            "split": split,
-            "token_file": path.as_posix(),
-            "token_sha256": receipt["token_sha256"],
-            "cases": performance_traces(len(tokens)),
-        })
+        write_json(
+            PREPARED / "perf-traces.json",
+            {
+                "seed": DEVELOPMENT_SEED,
+                "split": split,
+                "token_file": path.as_posix(),
+                "token_sha256": receipt["token_sha256"],
+                "cases": performance_traces(len(tokens)),
+            },
+        )
     return receipt
 
 
@@ -121,11 +126,17 @@ def prepare_ruler_cell(split: str, task: str, budget: int, tokenizer: Any, lock:
     target.mkdir(parents=True, exist_ok=True)
     count, seed = (8, DEVELOPMENT_SEED) if split == "validation" else (64, FINAL_SEED)
     stamp = {
-        "split": split, "task": task, "budget": budget, "count": count, "seed": seed,
+        "split": split,
+        "task": task,
+        "budget": budget,
+        "count": count,
+        "seed": seed,
         "python_hash_seed": seed,
-        "max_output_tokens": RULER_OUTPUT, "ruler_revision": lock["ruler_revision"],
+        "max_output_tokens": RULER_OUTPUT,
+        "ruler_revision": lock["ruler_revision"],
         "ruler_task_sha256": lock["ruler_sha256"]["scripts/synthetic.yaml"],
-        "tokenizer_revision": lock["model_revision"], "chat_protocol": "qwen-user-message-v1",
+        "tokenizer_revision": lock["model_revision"],
+        "chat_protocol": "qwen-user-message-v1",
     }
     receipt_path = target / f"{budget}.json"
     raw_path = target / f"{budget}.raw.jsonl"
@@ -151,14 +162,31 @@ def prepare_ruler_cell(split: str, task: str, budget: int, tokenizer: Any, lock:
             new_dir = Path(staging) / f"attempt-{attempt}"
             generator = [
                 (RULER_ROOT / "scripts/data/prepare.py").as_posix(),
-                "--benchmark", "synthetic", "--task", task, "--tokenizer_path", MODEL_PATH.as_posix(),
-                "--tokenizer_type", "hf", "--max_seq_length", str(max_sequence),
-                "--model_template_type", "base", "--num_samples", str(count), "--random_seed",
-                str(seed), "--subset", split,
+                "--benchmark",
+                "synthetic",
+                "--task",
+                task,
+                "--tokenizer_path",
+                MODEL_PATH.as_posix(),
+                "--tokenizer_type",
+                "hf",
+                "--max_seq_length",
+                str(max_sequence),
+                "--model_template_type",
+                "base",
+                "--num_samples",
+                str(count),
+                "--random_seed",
+                str(seed),
+                "--subset",
+                split,
             ]
             process = subprocess.run(
                 [sys.executable, *generator, "--save_dir", new_dir.as_posix()],
-                env=env, check=True, capture_output=True, text=True,
+                env=env,
+                check=True,
+                capture_output=True,
+                text=True,
             )
             raw = new_dir / task / f"{split}.jsonl"
             if not raw.is_file():
@@ -183,9 +211,14 @@ def prepare_ruler_cell(split: str, task: str, budget: int, tokenizer: Any, lock:
 
     lengths = [row["prompt_length"] for row in wrapped]
     receipt = {
-        **stamp, "attempts": attempts, "raw_file": raw_path.as_posix(), "raw_sha256": sha256(raw_path),
-        "prepared_file": prepared_path.as_posix(), "prepared_sha256": sha256(prepared_path),
-        "min_prompt_tokens": min(lengths), "max_prompt_tokens": max(lengths),
+        **stamp,
+        "attempts": attempts,
+        "raw_file": raw_path.as_posix(),
+        "raw_sha256": sha256(raw_path),
+        "prepared_file": prepared_path.as_posix(),
+        "prepared_sha256": sha256(prepared_path),
+        "min_prompt_tokens": min(lengths),
+        "max_prompt_tokens": max(lengths),
         "example_ids": [row["index"] for row in wrapped],
     }
     write_json(receipt_path, receipt)
@@ -198,11 +231,12 @@ def prepare(suite: str, run_dir: Path) -> Path:
     if suite not in {"development", "release"}:
         raise ValueError("data suite must be development or release")
     lock = read_lock()
-    verify_hashes(MODEL_PATH, {
-        key: value for key, value in lock["model_sha256"].items() if key != "model.safetensors"
-    })
+    verify_hashes(
+        MODEL_PATH, {key: value for key, value in lock["model_sha256"].items() if key != "model.safetensors"}
+    )
     local_revision = subprocess.check_output(
-        ["git", "-C", str(RULER_ROOT), "rev-parse", "HEAD"], text=True,
+        ["git", "-C", str(RULER_ROOT), "rev-parse", "HEAD"],
+        text=True,
     ).strip()
     if local_revision != lock["ruler_revision"]:
         raise ValueError("RULER checkout does not match the asset lock")
@@ -210,18 +244,28 @@ def prepare(suite: str, run_dir: Path) -> Path:
     tokenizer = AutoTokenizer.from_pretrained(MODEL_PATH, local_files_only=True)
     split = "validation" if suite == "development" else "test"
     records = [prepare_wikitext(split, tokenizer, lock)]
-    if split != "validation" and not (PREPARED / "perf-traces.json").is_file():
+    if split != "validation":
         records.append(prepare_wikitext("validation", tokenizer, lock))
     for task in RULER_TASKS:
         for budget in CONTEXTS:
             print(f"Preparing RULER {split} {task} at {budget}", flush=True)
             records.append(prepare_ruler_cell(split, task, budget, tokenizer, lock))
 
-    summaries = [{
-        "case_id": f"wikitext-{record['split']}" if "windows" in record else f"{record['task']}-{record['budget']}",
-        "items": record["token_count"] if "windows" in record else record["count"],
-        "status": "ok",
-    } for record in records]
+    summaries = [
+        {
+            "case_id": f"wikitext-{record['split']}"
+            if "windows" in record
+            else f"{record['task']}-{record['budget']}",
+            "items": record["token_count"] if "windows" in record else record["count"],
+            "status": "ok",
+        }
+        for record in records
+    ]
     write_jsonl(run_dir / "raw.jsonl", records)
-    finish_report(run_dir, summaries, "Prepared inputs", "Raw records contain token counts, checksums, input revisions, and selected example identifiers.")
+    finish_report(
+        run_dir,
+        summaries,
+        "Prepared inputs",
+        "Raw records contain token counts, checksums, input revisions, and selected example identifiers.",
+    )
     return run_dir

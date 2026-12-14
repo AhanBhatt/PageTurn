@@ -15,6 +15,8 @@ def evaluate_pairs(
     inputs: dict,
     cases: Sequence[dict],
     evaluate_case: Callable,
+    *,
+    backends: tuple[str, ...] = BACKENDS,
 ) -> dict[tuple[str, str], dict]:
     import torch
 
@@ -32,6 +34,7 @@ def evaluate_pairs(
     fingerprint = {
         **inputs,
         "asset_lock": sha256(ASSET_LOCK),
+        "backends": list(backends),
         "cache_budget_bytes": QUALITY_CACHE_BYTES,
         "implementation": implementation,
         "torch": torch.__version__,
@@ -40,7 +43,7 @@ def evaluate_pairs(
     }
     records = resume_records(run_dir, fingerprint)
     names = [case["case_id"] for case in cases]
-    expected = {(backend, name) for backend in BACKENDS for name in names}
+    expected = {(backend, name) for backend in backends for name in names}
     if len(names) != len(set(names)) or not records.keys() <= expected:
         raise ValueError("paired records do not match the expected unique case IDs")
     if records.keys() == expected:
@@ -48,7 +51,7 @@ def evaluate_pairs(
 
     loaded = load_model(MODEL_PATH)
     raw = run_dir / "raw.jsonl"
-    for name in BACKENDS:
+    for name in backends:
         pending = [case for case in cases if (name, case["case_id"]) not in records]
         if not pending:
             continue

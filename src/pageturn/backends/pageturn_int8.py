@@ -156,6 +156,9 @@ class PageTurnBackend(AttentionBackend):
             return "triton-split-online-softmax"
         return "triton-nonsplit-online-softmax"
 
+    def dispatch_stats(self) -> tuple[str, bool]:
+        return self.algorithm, self.dispatch_fallback
+
     def memory_stats(self) -> dict:
         workspace = 0 if self._scratch is None else self._scratch.nbytes
         return {

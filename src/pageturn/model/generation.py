@@ -23,6 +23,10 @@ class GenerationResult:
     peak_torch_allocated_bytes: int
     peak_torch_reserved_bytes: int
     decode_seal_counts: list[int]
+    decode_algorithms: list[str]
+    decode_planning_ms: list[float]
+    dispatch_fallback_steps: list[int]
+    cancelled: bool
 
 
 @torch.inference_mode()
@@ -35,6 +39,7 @@ def generate(
     continuations: Sequence[Sequence[int]] | None = None,
     on_event: Callable[[dict], None] | None = None,
     check_finite: bool = False,
+    cancelled: Callable[[], bool] | None = None,
 ) -> GenerationResult:
     """Reserve all requests, prefill each prefix, and replay each final prompt token.
 
@@ -66,6 +71,10 @@ def generate(
     output = [[] for _ in prompts]
     step_ms = []
     step_seals = []
+    algorithms = set()
+    planning_times = []
+    fallback_steps = []
+    cancellation_seen = False
 
     def emit(event_type: str, request: int, step: int, *, stats: dict | None = None, **fields):
         if on_event is None:
@@ -121,6 +130,11 @@ def generate(
             stats = [
                 backend.request_stats(request, include_page_ids=on_event is not None) for request in active
             ]
+            algorithm, fallback = backend.dispatch_stats()
+            algorithms.add(algorithm)
+            planning_times.append(backend.planning_ms())
+            if fallback:
+                fallback_steps.append(step_index)
             if step_index == 0:
                 ttft_ms = (step_end - start) * 1000
                 first_step_cache["after_decode"] = stats
@@ -134,7 +148,10 @@ def generate(
                 )
             )
 
-            if step_index + 1 == max_new_tokens or all(token in eos for token in sampled):
+            reached_limit = step_index + 1 == max_new_tokens
+            all_ended = all(token in eos for token in sampled)
+            cancellation_seen = bool(not reached_limit and not all_ended and cancelled and cancelled())
+            if reached_limit or all_ended or cancellation_seen:
                 last_in_use_cache_stats = backend.memory_stats()
             next_active = []
             tokens = []
@@ -160,8 +177,10 @@ def generate(
                         logical_page=count - 1,
                         physical_page=info["physical_page_ids"][-1],
                     )
-                if token in eos or step_index + 1 == max_new_tokens:
-                    emit("request_completed", request, step_index, stats=info)
+                completed = token in eos or reached_limit
+                if completed or cancellation_seen:
+                    event = "request_completed" if completed else "request_cancelled"
+                    emit(event, request, step_index, stats=info)
                     backend.release(request)
                     admitted.remove(request)
                     emit(
@@ -200,4 +219,8 @@ def generate(
         peak_torch_allocated_bytes=torch.cuda.max_memory_allocated(device),
         peak_torch_reserved_bytes=torch.cuda.max_memory_reserved(device),
         decode_seal_counts=step_seals,
+        decode_algorithms=sorted(algorithms),
+        decode_planning_ms=planning_times,
+        dispatch_fallback_steps=fallback_steps,
+        cancelled=cancellation_seen,
     )
