@@ -392,6 +392,49 @@ def test_cancelled_generation_releases_slots_and_records_real_tokens(loaded):
     assert result.final_cache_stats["live_cache_bytes"] == 0
 
 
+@pytest.mark.parametrize("backend_name", ("flashinfer-bf16", "pageturn-int8"))
+@torch.inference_mode()
+def test_ragged_model_decode_keeps_positions_and_pages_per_request(loaded, backend_name):
+    lengths = (63, 64, 127, 2050)
+    steps = 4
+    prompts = [_prompt(loaded, length, case) for case, length in enumerate(lengths)]
+    continuations = [_prompt(loaded, steps, case + 10) for case in range(len(lengths))]
+    backend = make_backend(backend_name, 128 * 2**20, device=loaded.device)
+    runner = Qwen2Runner(loaded, backend)
+    events = []
+    result = generate(
+        runner, prompts, steps, continuations=continuations, stop_at_eos=False,
+        check_finite=True, on_event=events.append,
+    )
+
+    assert [len(ids) for ids in result.token_ids] == [steps] * len(lengths)
+    assert [row["sequence_length"] for row in result.first_step_cache["before_decode"]] == [
+        length - 1 for length in lengths
+    ]
+    assert [row["sequence_length"] for row in result.first_step_cache["after_decode"]] == list(lengths)
+    for step in range(steps):
+        tokens = [event for event in events if event["event_type"] == "token_step" and event["step"] == step]
+        assert [event["request_id"] for event in tokens] == list(range(len(lengths)))
+        assert [event["committed_length"] for event in tokens] == [length + step for length in lengths]
+        all_pages = [page for event in tokens for page in event["physical_page_ids"]]
+        assert len(all_pages) == len(set(all_pages))
+
+    if backend_name == "pageturn-int8":
+        seals = [
+            (event["step"], event["request_id"], event["logical_page"])
+            for event in events if event["event_type"] == "page_sealed"
+        ]
+        assert seals == [(0, 1, 0), (1, 0, 0), (1, 2, 1)]
+        assert result.decode_seal_counts == [1, 2, 0, 0]
+        if not result.dispatch_fallback_steps:
+            assert "triton-split-online-softmax" in result.decode_algorithms
+        backend.pool.check_invariants()
+    else:
+        assert result.decode_seal_counts == [0] * steps
+    assert sum(event["event_type"] == "pages_released" for event in events) == len(lengths)
+    assert result.final_cache_stats["live_cache_bytes"] == 0
+
+
 @torch.inference_mode()
 def test_maximum_length_fixed_trace_and_memory_accounting(loaded, tmp_path):
     from pageturn.bench.decode import BACKENDS, DECODE_DEFAULTS, load_traces, trace_rows
