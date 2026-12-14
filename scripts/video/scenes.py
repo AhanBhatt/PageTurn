@@ -404,10 +404,10 @@ def quality(c: Canvas, time: float, data: Evidence) -> None:
             y = 333 + 59 * i
             c.line(90, y - 12, 603, y - 12)
             c.text(90, y, f"{int(row['context_tokens']):,}", 19, WHITE, "mono")
-            c.text(223, y, f"{float(row['bf16_ppl']):.2f}", 19, AMBER, "mono")
-            c.text(348, y, f"{float(row['pageturn_ppl']):.2f}", 19, MINT, "mono")
+            c.text(223, y, f"{float(row['bf16_ppl']):.4f}", 19, AMBER, "mono")
+            c.text(348, y, f"{float(row['pageturn_ppl']):.4f}", 19, MINT, "mono")
             delta = 100 * float(row["relative_ppl_change"])
-            c.text(603, y, f"{delta:+.2f}%", 19, AMBER if delta > 2 else MINT, "mono", "rt")
+            c.text(603, y, f"{delta:+.3f}%", 19, AMBER if delta > 2 else MINT, "mono", "rt")
         c.text(
             90,
             529,
