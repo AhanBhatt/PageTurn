@@ -159,7 +159,11 @@ omit() {
 
 if ! "$reuse_env"; then gate bootstrap bash scripts/bootstrap.sh; fi
 show_command source scripts/activate.sh
-if ! "$dry_run"; then source scripts/activate.sh; fi
+if ! "$dry_run"; then
+    source scripts/activate.sh
+    export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
+fi
+gate checkout-import python -c 'from pathlib import Path; import pageturn; raise SystemExit(Path(pageturn.__file__).resolve().parent != Path("src/pageturn").resolve())'
 if "$reuse_env"; then
     gate check-environment python scripts/check_environment.py
     gate submodules git submodule update --init third_party/RULER
@@ -174,62 +178,16 @@ gate gpu-tests pageturn test --suite gpu
 
 collect model-logit-gates python - "$attempt" "$strict_cross_kernel" <<'PY'
 import json
-import math
 import sys
 from pathlib import Path
 
+from pageturn.verify_release import _find_runs, model_logit_comparisons
+
 root = Path(sys.argv[1])
-strict_cross_kernel = sys.argv[2] == "true"
-limits = {"relative_l2": 0.01, "mean_abs": 0.02}
-
-
-def cases_from(filename):
-    paths = {path.resolve() for path in root.glob(f"test/*/pytest-work/*/{filename}")}
-    if len(paths) != 1:
-        raise SystemExit(f"The current GPU test run did not report exactly one {filename}")
-    path, = paths
-    cases = json.loads(path.read_text(encoding="utf-8"))["cases"]
-    if len(cases) != 16 or any(row["teacher_forced_steps"] != 64 for row in cases):
-        raise SystemExit(f"The 16-prompt, 64-step validation is incomplete in {filename}")
-    return cases
-
-
-def comparison(cases, field, *, required):
-    by_metric = {
-        metric: [row[field][metric] for row in cases]
-        for metric in (*limits, "max_abs")
-    }
-    observed = {
-        metric: max(values) if all(math.isfinite(value) for value in values) else None
-        for metric, values in by_metric.items()
-    }
-    failed = [
-        metric for metric, value in observed.items()
-        if value is None or (metric in limits and value > limits[metric])
-    ]
-    return {
-        "status": "failed" if failed else "passed",
-        "required": required,
-        "thresholds": limits,
-        "max_observed": observed,
-        "failed_targets": failed,
-    }
-
-
-sdpa = cases_from("model_dense_sdpa_integration.json")
-flashinfer = cases_from("model_integration.json")
-results = {
-    "explicit_dense_sdpa_vs_native_sdpa": comparison(sdpa, "metrics", required=True),
-    "paged_flashinfer_vs_native_qwen_same_flashinfer": comparison(
-        flashinfer, "same_attention_worst", required=True
-    ),
-    "paged_flashinfer_vs_native_sdpa_same_split": comparison(
-        flashinfer, "native_sdpa_same_split_worst", required=strict_cross_kernel
-    ),
-    "paged_flashinfer_vs_native_sdpa_full_prompt": comparison(
-        flashinfer, "native_sdpa_full_prompt", required=False
-    ),
-}
+runs = _find_runs(root / "test", lambda configuration: configuration.get("suite") == "gpu")
+if len(runs) != 1 or runs[0][1].get("status") != "completed":
+    raise SystemExit("Expected exactly one completed GPU test run in this attempt")
+results = model_logit_comparisons(runs[0][0], strict_cross_kernel=sys.argv[2] == "true")
 report = json.dumps(results, indent=2, allow_nan=False)
 output = root / "model-logit-gates.json"
 output.write_text(report + "\n", encoding="utf-8")

@@ -7,8 +7,10 @@ import pytest
 
 from pageturn.verify_release import (
     BACKENDS,
+    MODEL_PROMPT_LENGTHS,
     REVISIONS,
     WINDOWS,
+    _digest,
     _expected_kernels,
     _fingerprint,
     _verify_timing_steps,
@@ -18,7 +20,7 @@ from pageturn.verify_release import (
 DIGEST = "a" * 64
 ASSETS = {
     **REVISIONS,
-    "model_sha256": {"model.safetensors": DIGEST},
+    "model_sha256": {"model.safetensors": DIGEST, "tokenizer.json": DIGEST},
     "ruler_sha256": {"scripts/eval/synthetic/constants.py": DIGEST},
 }
 
@@ -105,11 +107,24 @@ def test_capacity_audit_finds_current_complete_run(tmp_path, laid_out):
         for backend, batch in zip(BACKENDS, (2, 4), strict=True)
     ]
     _jsonl(path / "raw.jsonl", rows)
+    inputs = tmp_path / "artifacts/inputs"
+    inputs.mkdir()
+    _json(inputs / "perf-traces.json", {
+        "token_sha256": DIGEST,
+        "cases": [{"batch": 8, "prompt_length": 8192, "starts": list(range(8))}],
+    })
     report = audit(root)
     assert report["runs"]["bench-capacity"]["admitted"] == dict(zip(BACKENDS, (2, 4), strict=True))
     assert report["runs"]["bench-capacity"]["path"] == str(path)
     assert any("a newer run is running" in item for item in report["diagnostics"])
     assert "bench-kernels" in report["missing_checks"]
+
+    for row in rows:
+        row["trace_starts"] = list(range(1, 9))
+    _jsonl(path / "raw.jsonl", rows)
+    report = audit(root)
+    assert "bench-capacity" in report["invalid_checks"]
+    assert any("trace input does not match" in item for item in report["diagnostics"])
 
 
 def test_audit_excludes_quick_runs_and_surfaces_ncu_error(tmp_path):
@@ -148,10 +163,18 @@ def test_ppl_audit_keeps_failed_quality_target_separate_from_invalid_data(tmp_pa
     root = tmp_path / "artifacts/results"
     path = root / "eval-conditional-ppl" / "run"
     _run(path, {"split": "test"})
+    bundled = tmp_path / "artifacts/inputs/test.json"
+    bundled.parent.mkdir()
+    _json(bundled, {
+        "split": "test", "dataset_revision": REVISIONS["dataset_revision"],
+        "tokenizer_revision": REVISIONS["model_revision"],
+        "tokenizer_file_sha256": DIGEST, "token_sha256": DIGEST,
+        "windows": [{"context": c, "starts": [i * 17 for i in range(n)]} for c, n in WINDOWS.items()],
+    })
     _json(path / "quality-input.json", {
         "task": "conditional-ppl", "split": "test", "backends": BACKENDS,
         "asset_lock": DIGEST, "model_sha256": ASSETS["model_sha256"],
-        "manifest": DIGEST, "tokens": DIGEST, "implementation": {"runner.py": DIGEST},
+        "manifest": _digest(bundled), "tokens": DIGEST, "implementation": {"runner.py": DIGEST},
     })
     rows, paired, summaries = [], [], []
     for context, count in WINDOWS.items():
@@ -188,16 +211,33 @@ def test_ppl_audit_keeps_failed_quality_target_separate_from_invalid_data(tmp_pa
     assert task in report["invalid_checks"]
     assert any("scored-token denominator" in item for item in report["diagnostics"])
 
+    rows[0]["scored_tokens"] = 256
+    for row in rows[:2]:
+        row["start"] = 1
+    _jsonl(path / "raw.jsonl", rows)
+    report = audit(root)
+    assert any("unexpected WikiText start" in item for item in report["diagnostics"])
+
 
 def test_ruler_audit_recomputes_floor_and_rejects_unpaired_prompts(tmp_path):
     root = tmp_path / "artifacts/results"
     path = root / "eval-retrieval" / "run"
     _run(path, {"split": "test"})
-    rows, summaries, sources = [], [], {}
+    rows, summaries, sources, receipts = [], [], {}, []
+    bundled = tmp_path / "artifacts/inputs/release.jsonl"
+    bundled.parent.mkdir()
     for task in ("niah_single_1", "niah_multikey_2"):
         for budget in (2048, 8192, 16384):
             prompt = budget - 40
-            sources[f"{task}-{budget}"] = {"manifest": DIGEST, "data": DIGEST}
+            receipt = {
+                "task": task, "budget": budget, "split": "test", "prepared_sha256": DIGEST,
+                "ruler_revision": REVISIONS["ruler_revision"], "tokenizer_revision": REVISIONS["model_revision"],
+                "example_ids": list(range(64)),
+            }
+            receipts.append(receipt)
+            formatted = bundled.with_suffix(".json")
+            formatted.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+            sources[f"{task}-{budget}"] = {"manifest": _digest(formatted), "data": DIGEST}
             summaries.append({
                 "task": task, "budget": budget, "examples": 64,
                 "min_prompt_tokens": prompt, "max_prompt_tokens": prompt,
@@ -214,6 +254,7 @@ def test_ruler_audit_recomputes_floor_and_rejects_unpaired_prompts(tmp_path):
                     "sequence_length": prompt - 1, "sealed_page_count": (prompt - 1) // 64,
                 },
             } for index in range(64) for backend in BACKENDS)
+    _jsonl(bundled, receipts)
     _json(path / "quality-input.json", {
         "task": "retrieval", "split": "test", "backends": BACKENDS,
         "asset_lock": DIGEST, "model_sha256": ASSETS["model_sha256"],
@@ -231,3 +272,70 @@ def test_ruler_audit_recomputes_floor_and_rejects_unpaired_prompts(tmp_path):
     report = audit(root)
     assert "eval-retrieval" in report["invalid_checks"]
     assert any("unpaired RULER input" in item for item in report["diagnostics"])
+
+    rows[1]["prompt_length"] += 1
+    _jsonl(path / "raw.jsonl", rows)
+    receipts[0]["example_ids"][0] = 64
+    _jsonl(bundled, receipts)
+    report = audit(root)
+    assert any("prepared RULER receipt differs" in item for item in report["diagnostics"])
+
+
+@pytest.mark.parametrize("layout", ("pytest", "flat"))
+def test_audit_requires_all_model_controls_and_keeps_cross_kernel_failure(tmp_path, layout):
+    root = tmp_path / "artifacts/evidence"
+    gpu = root / "test-gpu"
+    _run(gpu, {"suite": "gpu"})
+    _jsonl(gpu / "raw.jsonl", [{"exit_code": 0}])
+    test_ids = (
+        "test_exact_seal_and_prefill_packing",
+        "test_many_gpu_request_reuse_cycles_at_sealing_boundary",
+        "test_pageturn_first_token_after_prefill_reads_existing_sealed_page",
+        "test_maximum_length_fixed_trace_and_memory_accounting",
+        "test_dense_native_sdpa_teacher_forcing_all_fixed_prompts",
+        "test_native_sdpa_through_real_bf16_pages",
+        "test_full_teacher_forced_model_verification",
+    )
+    (gpu / "pytest.xml").write_text(
+        '<testsuite tests="7">' + "".join(f'<testcase name="{name}"/>' for name in test_ids) + "</testsuite>",
+        encoding="utf-8",
+    )
+    evidence = gpu if layout == "flat" else gpu / "pytest-work/test_active0"
+    evidence.mkdir(parents=True, exist_ok=True)
+    exact = {"relative_l2": 0.0, "mean_abs": 0.0, "max_abs": 0.0}
+    cross = {"relative_l2": 0.04, "mean_abs": 0.12, "max_abs": 0.56}
+    cases = [{"prompt_length": length, "teacher_forced_steps": 64} for length in MODEL_PROMPT_LENGTHS]
+    _json(evidence / "model_dense_sdpa_integration.json", {
+        "cases": [{**case, "metrics": exact} for case in cases], "worst": exact,
+    })
+    paged = {
+        "cases": [
+            {
+                **case,
+                "metrics": exact,
+                "layers": {step: {layer: exact for layer in ("0", "13", "26")} for step in ("0", "64")},
+            }
+            for case in cases
+        ],
+        "worst": exact,
+    }
+    _json(evidence / "model_paged_sdpa_integration.json", paged)
+    _json(evidence / "model_integration.json", {
+        "cases": [{
+            **case, "same_attention_worst": exact, "native_sdpa_same_split_worst": cross,
+            "native_sdpa_full_prompt": cross,
+        } for case in cases],
+        "same_attention_worst": exact, "native_sdpa_same_split_worst": cross, "native_sdpa_full_prompt_worst": cross,
+    })
+    report = audit(root)
+    result = report["runs"]["test-gpu"]
+    assert result["status"] == "verified"
+    assert result["model_logit_comparisons"]["actual_bf16_pages_sdpa_vs_native_sdpa"]["status"] == "passed"
+    diagnostic = result["model_logit_comparisons"]["paged_flashinfer_vs_native_sdpa_same_split"]
+    assert diagnostic["status"] == "failed" and diagnostic["required"] is False
+
+    paged["cases"][0]["metrics"] = paged["worst"] = cross
+    _json(evidence / "model_paged_sdpa_integration.json", paged)
+    report = audit(root)
+    assert "test-gpu" in report["invalid_checks"]
+    assert any("actual_bf16_pages_sdpa_vs_native_sdpa" in item for item in report["diagnostics"])

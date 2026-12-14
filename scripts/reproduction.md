@@ -19,7 +19,9 @@ and write a fresh dispatch. Preserving dispatch verifies and includes
 the committed [tuning run](../artifacts/evidence/tune/run.json) alongside
 the fresh release measurements. It uses the original measured dispatch
 choices and leaves `configs/dispatch.json` untouched. The run manifest
-still records the hardware and software of each new measurement.
+still records the hardware and software of each new measurement. The
+script loads PageTurn source from this checkout, including when the
+reused environment was installed in another checkout.
 
 The full script downloads the pinned assets, runs the model and kernel
 doctor, prepares both data suites, runs CPU and GPU tests, records the
@@ -68,11 +70,13 @@ measured examples verbatim.
 Setup, asset, doctor, test, and tuning failures stop dependent work.
 Later failed stages leave their evidence and logs. The script always
 applies the original relative L2 limit of 0.01 and mean absolute logit
-error limit of 0.02 to all tested steps in both model controls. One
-pairs the explicit dense SDPA runner with native Hugging Face SDPA.
-The other pairs paged FlashInfer BF16 with original Hugging Face
-execution using the same FlashInfer math and an independent cache.
-The published controls agreed bitwise.
+error limit of 0.02 to all tested steps in three model controls. The
+dense and production-page-storage SDPA paths both compare with native
+Hugging Face SDPA. The third control pairs paged FlashInfer BF16 with
+original Hugging Face execution using the same FlashInfer math and an
+independent cache. The paged SDPA control checks intermediate layer
+checkpoints as well as logits. The verifier audits all three controls
+from the pytest work directory or the flat archived evidence.
 
 The independent optimized FlashInfer versus native SDPA comparison
 uses the same prompt split and exceeded the original limits. Every
@@ -80,7 +84,9 @@ attempt prints its measured status and records any failed thresholds
 in `model-logit-gates.json`. Pass `--strict-cross-kernel` to make this
 comparison an additional exit-status gate. The full-prompt comparison
 is also recorded as a diagnostic. The verifier checks evidence
-completeness and consistency. Measured performance and quality target
+completeness and consistency. It reconciles benchmark offsets and
+quality inputs against the bundled WikiText and RULER receipts when
+prepared assets are absent. Measured performance and quality target
 misses appear in the evidence and report.
 [Model validation and raw comparisons](../docs/model_validation.md)
 

@@ -23,6 +23,8 @@ WINDOWS = dict(zip(CONTEXTS, (32, 16, 8), strict=True))
 TASKS = ("niah_single_1", "niah_multikey_2")
 RETRIEVAL_COUNT = 64
 RETRIEVAL_LIMIT = 32
+MODEL_PROMPT_LENGTHS = (1, 2, 7, 17, 31, 63, 64, 65, 95, 127, 128, 129, 179, 257, 383, 512)
+MODEL_LOGIT_LIMITS = {"relative_l2": 0.01, "mean_abs": 0.02}
 REVISIONS = {
     "model_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
     "dataset_revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
@@ -229,15 +231,32 @@ def _verify_kernels(rows, failures, *, tune):
     return {"cases": len(indexed), "measurements": measurements, "unsupported_cases": unsupported}
 
 
+def _local_or_bundled(path, bundled):
+    return path if path.is_file() else bundled
+
+
 def _trace_receipt(project):
-    path = project / "assets/prepared/perf-traces.json"
+    path = _local_or_bundled(
+        project / "assets/prepared/perf-traces.json", project / "artifacts/inputs/perf-traces.json"
+    )
+    if not path.is_file():
+        return None
+    receipt = _json(path)
     tokens = project / "assets/prepared/wikitext/validation.tokens.npy"
-    if path.is_file():
-        receipt = _json(path)
-        if tokens.is_file():
-            _check(_digest(tokens) == receipt["token_sha256"], "prepared validation token digest differs")
-        return receipt
-    return None
+    if tokens.is_file():
+        _check(_digest(tokens) == receipt["token_sha256"], "prepared validation token digest differs")
+    wiki = _local_or_bundled(
+        project / "assets/prepared/wikitext/validation.json", project / "artifacts/inputs/validation.json"
+    )
+    if wiki.is_file():
+        source = _json(wiki)
+        _check(
+            source["token_sha256"] == receipt["token_sha256"] and source["split"] == "validation"
+            and source["dataset_revision"] == REVISIONS["dataset_revision"]
+            and source["tokenizer_revision"] == REVISIONS["model_revision"],
+            "performance trace differs from the pinned validation receipt",
+        )
+    return receipt
 
 
 def _verify_timing_steps(row, batch, context):
@@ -384,15 +403,18 @@ def _verify_ci(summary, differences, *, log_ratio=False):
 def _verify_ppl(path, run, project, rows):
     inputs, backends = _verify_inputs(path, run, project, "conditional-ppl")
     _check(_hash(inputs["manifest"]) and _hash(inputs["tokens"]), "invalid WikiText input hashes")
-    manifest = project / "assets/prepared/wikitext/test.json"
+    manifest = _local_or_bundled(
+        project / "assets/prepared/wikitext/test.json", project / "artifacts/inputs/test.json"
+    )
     tokens = project / "assets/prepared/wikitext/test.tokens.npy"
     starts = None
     if manifest.is_file():
         document = _json(manifest)
         _check(
             inputs["manifest"] == _digest(manifest) and inputs["tokens"] == document["token_sha256"]
-            and document["dataset_revision"] == REVISIONS["dataset_revision"]
-            and document["tokenizer_revision"] == REVISIONS["model_revision"],
+            and document["split"] == "test" and document["dataset_revision"] == REVISIONS["dataset_revision"]
+            and document["tokenizer_revision"] == REVISIONS["model_revision"]
+            and document["tokenizer_file_sha256"] == run["assets"]["model_sha256"]["tokenizer.json"],
             "conditional PPL uses a different prepared WikiText receipt",
         )
         starts = {entry["context"]: entry["starts"] for entry in document["windows"]}
@@ -465,6 +487,13 @@ def _verify_retrieval(path, run, project, rows):
     _coverage(sources, {f"{task}-{budget}" for task, budget in cells}, "RULER inputs")
     metric = "scripts/eval/synthetic/constants.py"
     _check(inputs["metric"] == run["assets"]["ruler_sha256"][metric], "RULER metric hash differs from lock")
+    archive = project / "artifacts/inputs/release.jsonl"
+    archived = _index(
+        (row for row in _jsonl(archive) if row.get("split") == "test" and "task" in row),
+        lambda row: (row["task"], row["budget"]),
+    ) if archive.is_file() else {}
+    if archive.is_file():
+        _coverage(archived, cells, "bundled RULER receipt")
     expected = {}
     for task, budget in cells:
         source = sources[f"{task}-{budget}"]
@@ -472,10 +501,16 @@ def _verify_retrieval(path, run, project, rows):
         root = project / "assets/prepared/ruler/test" / task
         receipt, data = root / f"{budget}.json", root / f"{budget}.jsonl"
         examples = range(RETRIEVAL_COUNT)
-        if receipt.is_file():
-            manifest = _json(receipt)
+        manifest = _json(receipt) if receipt.is_file() else archived.get((task, budget))
+        if manifest is not None:
+            # The JSONL archive stores the same receipt object in key order.
+            # Recreate the byte formatting used by assets.write_json.
+            digest = _digest(receipt) if receipt.is_file() else hashlib.sha256(
+                (json.dumps(manifest, indent=2) + "\n").encode("utf-8")
+            ).hexdigest()
             _check(
-                _digest(receipt) == source["manifest"] and source["data"] == manifest["prepared_sha256"]
+                digest == source["manifest"] and source["data"] == manifest["prepared_sha256"]
+                and (manifest["split"], manifest["task"], manifest["budget"]) == ("test", task, budget)
                 and manifest["ruler_revision"] == REVISIONS["ruler_revision"]
                 and manifest["tokenizer_revision"] == REVISIONS["model_revision"],
                 f"{task}/{budget}: prepared RULER receipt differs",
@@ -540,6 +575,70 @@ def _verify_retrieval(path, run, project, rows):
     return {"examples": len(expected), "paired_records": len(indexed), "quality_targets": targets}
 
 
+def _model_evidence(path, filename):
+    candidates = (path / filename, *path.glob(f"pytest-work/*/{filename}"))
+    matches = sorted({candidate.resolve() for candidate in candidates if candidate.is_file()})
+    _check(matches, f"missing GPU model evidence {filename}")
+    _check(len({_digest(match) for match in matches}) == 1, f"conflicting GPU model evidence {filename}")
+    evidence = _json(matches[0])
+    cases = evidence["cases"]
+    _coverage(_index(cases, lambda row: row["prompt_length"]), MODEL_PROMPT_LENGTHS, filename)
+    _check(all(row["teacher_forced_steps"] == 64 for row in cases), f"wrong teacher-forced steps in {filename}")
+    return evidence
+
+
+def _model_comparison(evidence, field, *, required, saved_worst=None):
+    observed = {}
+    for metric in (*MODEL_LOGIT_LIMITS, "max_abs"):
+        values = [row[field][metric] for row in evidence["cases"]]
+        _check(all(math.isfinite(value) and value >= 0 for value in values), f"invalid {field} {metric}")
+        observed[metric] = max(values)
+    if saved_worst is not None:
+        _check(observed == evidence[saved_worst], f"saved {field} maxima differ from per-prompt evidence")
+    failed = [metric for metric, limit in MODEL_LOGIT_LIMITS.items() if observed[metric] > limit]
+    return {
+        "status": "failed" if failed else "passed",
+        "required": required,
+        "thresholds": MODEL_LOGIT_LIMITS,
+        "max_observed": observed,
+        "failed_targets": failed,
+    }
+
+
+def model_logit_comparisons(path: Path, *, strict_cross_kernel: bool = False) -> dict:
+    """Read active pytest output or a flat archive of the same model evidence."""
+    dense = _model_evidence(path, "model_dense_sdpa_integration.json")
+    pages = _model_evidence(path, "model_paged_sdpa_integration.json")
+    flashinfer = _model_evidence(path, "model_integration.json")
+    for row in pages["cases"]:
+        checkpoints = row["layers"]
+        _coverage(checkpoints, ("0", "64"), "paged SDPA layer steps")
+        for layers in checkpoints.values():
+            _coverage(layers, ("0", "13", "26"), "paged SDPA layer checkpoints")
+            _check(
+                all(0 <= layer["relative_l2"] <= MODEL_LOGIT_LIMITS["relative_l2"] for layer in layers.values()),
+                "paged SDPA layer relative L2 exceeds the integration gate",
+            )
+    return {
+        "explicit_dense_sdpa_vs_native_sdpa": _model_comparison(
+            dense, "metrics", required=True, saved_worst="worst"
+        ),
+        "actual_bf16_pages_sdpa_vs_native_sdpa": _model_comparison(
+            pages, "metrics", required=True, saved_worst="worst"
+        ),
+        "paged_flashinfer_vs_native_qwen_same_flashinfer": _model_comparison(
+            flashinfer, "same_attention_worst", required=True, saved_worst="same_attention_worst"
+        ),
+        "paged_flashinfer_vs_native_sdpa_same_split": _model_comparison(
+            flashinfer, "native_sdpa_same_split_worst", required=strict_cross_kernel,
+            saved_worst="native_sdpa_same_split_worst",
+        ),
+        "paged_flashinfer_vs_native_sdpa_full_prompt": _model_comparison(
+            flashinfer, "native_sdpa_full_prompt", required=False, saved_worst="native_sdpa_full_prompt_worst"
+        ),
+    }
+
+
 def _verify_tests(path, rows, *, gpu=False):
     _check(len(rows) == 1 and rows[0]["exit_code"] == 0, "test process did not succeed")
     root = ElementTree.parse(path / "pytest.xml").getroot()
@@ -555,12 +654,18 @@ def _verify_tests(path, rows, *, gpu=False):
             "test_pageturn_first_token_after_prefill_reads_existing_sealed_page",
             "test_maximum_length_fixed_trace_and_memory_accounting",
             "test_dense_native_sdpa_teacher_forcing_all_fixed_prompts",
+            "test_native_sdpa_through_real_bf16_pages",
+            "test_full_teacher_forced_model_verification",
         }
         passed = {
             case.get("name") for case in root.iter("testcase")
             if all(case.find(tag) is None for tag in ("skipped", "error", "failure"))
         }
         _check(required <= passed, f"required GPU cases absent or skipped: {sorted(required - passed)}")
+        comparisons = model_logit_comparisons(path)
+        failing = [name for name, row in comparisons.items() if row["required"] and row["status"] != "passed"]
+        _check(not failing, f"required model logit comparisons failed: {failing}")
+        return {**counts, "model_logit_comparisons": comparisons}
     return counts
 
 
