@@ -1,0 +1,167 @@
+{
+  "seed": 17,
+  "split": "validation",
+  "token_file": "assets/prepared/wikitext/validation.tokens.npy",
+  "token_sha256": "651f674a6a9e3269c593bb6e09962dd65292a7a64a7b5c0762f7870afb6a5114",
+  "cases": [
+    {
+      "case_id": "b1_p512",
+      "batch": 1,
+      "prompt_length": 512,
+      "continuation_length": 256,
+      "starts": [
+        193813
+      ]
+    },
+    {
+      "case_id": "b1_p2048",
+      "batch": 1,
+      "prompt_length": 2048,
+      "continuation_length": 256,
+      "starts": [
+        219748
+      ]
+    },
+    {
+      "case_id": "b1_p8192",
+      "batch": 1,
+      "prompt_length": 8192,
+      "continuation_length": 256,
+      "starts": [
+        27252
+      ]
+    },
+    {
+      "case_id": "b2_p512",
+      "batch": 2,
+      "prompt_length": 512,
+      "continuation_length": 256,
+      "starts": [
+        42105,
+        119791
+      ]
+    },
+    {
+      "case_id": "b2_p2048",
+      "batch": 2,
+      "prompt_length": 2048,
+      "continuation_length": 256,
+      "starts": [
+        95713,
+        198049
+      ]
+    },
+    {
+      "case_id": "b2_p8192",
+      "batch": 2,
+      "prompt_length": 8192,
+      "continuation_length": 256,
+      "starts": [
+        115845,
+        54571
+      ]
+    },
+    {
+      "case_id": "b4_p512",
+      "batch": 4,
+      "prompt_length": 512,
+      "continuation_length": 256,
+      "starts": [
+        111994,
+        159909,
+        166907,
+        239404
+      ]
+    },
+    {
+      "case_id": "b4_p2048",
+      "batch": 4,
+      "prompt_length": 2048,
+      "continuation_length": 256,
+      "starts": [
+        152207,
+        95186,
+        3975,
+        66059
+      ]
+    },
+    {
+      "case_id": "b4_p8192",
+      "batch": 4,
+      "prompt_length": 8192,
+      "continuation_length": 256,
+      "starts": [
+        173372,
+        211324,
+        177914,
+        253320
+      ]
+    },
+    {
+      "case_id": "b8_p512",
+      "batch": 8,
+      "prompt_length": 512,
+      "continuation_length": 256,
+      "starts": [
+        125500,
+        127363,
+        148447,
+        46842,
+        182660,
+        159382,
+        1811,
+        195879
+      ]
+    },
+    {
+      "case_id": "b8_p2048",
+      "batch": 8,
+      "prompt_length": 2048,
+      "continuation_length": 256,
+      "starts": [
+        187517,
+        210112,
+        104316,
+        52828,
+        89087,
+        211904,
+        57666,
+        239167
+      ]
+    },
+    {
+      "case_id": "b8_p8192",
+      "batch": 8,
+      "prompt_length": 8192,
+      "continuation_length": 256,
+      "starts": [
+        251614,
+        143640,
+        63201,
+        167236,
+        60132,
+        205366,
+        198245,
+        40154
+      ]
+    },
+    {
+      "case_id": "b1_p16384",
+      "batch": 1,
+      "prompt_length": 16384,
+      "continuation_length": 256,
+      "starts": [
+        53878
+      ]
+    },
+    {
+      "case_id": "b1_p32512",
+      "batch": 1,
+      "prompt_length": 32512,
+      "continuation_length": 256,
+      "starts": [
+        110007
+      ]
+    }
+  ]
+}

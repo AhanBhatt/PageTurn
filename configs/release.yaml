@@ -1,0 +1,36 @@
+# Integrated timing matrix and fixed-workload method from the build spec.
+decode:
+  prompt_lengths: [512, 2048, 8192]
+  batches: [1, 2, 4, 8]
+  extra_cases:
+    - {batch: 1, prompt_length: 16384}
+  continuation_length: 256
+  warmup_runs: 1
+  measured_runs: 5
+  extra_pages: 8
+  headroom_mib: 256
+  tensor_cores: true
+  mlp_chunk_size: 1024
+  trace_manifest: assets/prepared/perf-traces.json
+  validation_tokens: assets/prepared/wikitext/validation.tokens.npy
+
+kernel_suite:
+  batches: [1, 2, 4, 8, 16]
+  lengths:
+    main: [512, 2048, 8192, 16384]
+    held_out: [3073, 6145, 12289]
+    boundary: [63, 64, 65, 8191, 8192, 8193]
+  seeds: [101, 2027, 9001]
+  layouts: [contiguous, random]
+  timing:
+    warmup: 50
+    rounds: 30
+    repetitions: 100
+  ragged:
+    batches: [2, 4, 8, 16]
+    lengths: [65, 8193, 12289]
+  rotating:
+    - {batch: 1, length: 64, seed: 101, layout: random}
+    - {batch: 1, length: 512, seed: 101, layout: random}
+    - {batch: 1, length: 8192, seed: 101, layout: random}
+    - {batch: 8, length: 8192, seed: 101, layout: random}

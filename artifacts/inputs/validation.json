@@ -1,0 +1,44 @@
+{
+  "dataset_id": "Salesforce/wikitext",
+  "dataset_revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+  "dataset_config": "wikitext-2-raw-v1",
+  "tokenizer_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "tokenizer_file_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+  "split": "validation",
+  "normalization": "join rows in order with two newline characters",
+  "add_special_tokens": false,
+  "token_file": "assets/prepared/wikitext/validation.tokens.npy",
+  "token_sha256": "651f674a6a9e3269c593bb6e09962dd65292a7a64a7b5c0762f7870afb6a5114",
+  "dtype": "int32",
+  "token_count": 262337,
+  "continuation_length": 256,
+  "windows": [
+    {
+      "context": 2048,
+      "starts": [
+        0,
+        86677,
+        173355,
+        260033
+      ]
+    },
+    {
+      "context": 8192,
+      "starts": [
+        0,
+        84629,
+        169259,
+        253889
+      ]
+    },
+    {
+      "context": 16384,
+      "starts": [
+        0,
+        81899,
+        163798,
+        245697
+      ]
+    }
+  ]
+}

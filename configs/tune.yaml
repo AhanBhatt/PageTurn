@@ -1,0 +1,11 @@
+# Development measurements select dispatch. Release timing is in release.yaml.
+kernel_suite:
+  batches: [1, 2, 4, 8]
+  lengths:
+    development: [512, 2048, 8192, 16384]
+  seeds: [17]
+  layouts: [random]
+  timing:
+    warmup: 50
+    rounds: 7
+    repetitions: 30

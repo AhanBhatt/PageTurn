@@ -1,0 +1,88 @@
+{
+  "dataset_id": "Salesforce/wikitext",
+  "dataset_revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+  "dataset_config": "wikitext-2-raw-v1",
+  "tokenizer_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "tokenizer_file_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+  "split": "test",
+  "normalization": "join rows in order with two newline characters",
+  "add_special_tokens": false,
+  "token_file": "assets/prepared/wikitext/test.tokens.npy",
+  "token_sha256": "c378dfa8e175c20ced84603d6d3953747387e579f3ecbbd25b4e6ed9a96cacce",
+  "dtype": "int32",
+  "token_count": 299078,
+  "continuation_length": 256,
+  "windows": [
+    {
+      "context": 2048,
+      "starts": [
+        0,
+        9573,
+        19146,
+        28720,
+        38293,
+        47866,
+        57440,
+        67013,
+        76586,
+        86160,
+        95733,
+        105306,
+        114880,
+        124453,
+        134026,
+        143600,
+        153173,
+        162747,
+        172320,
+        181893,
+        191467,
+        201040,
+        210613,
+        220187,
+        229760,
+        239333,
+        248907,
+        258480,
+        268053,
+        277627,
+        287200,
+        296774
+      ]
+    },
+    {
+      "context": 8192,
+      "starts": [
+        0,
+        19375,
+        38750,
+        58126,
+        77501,
+        96876,
+        116252,
+        135627,
+        155002,
+        174378,
+        193753,
+        213128,
+        232504,
+        251879,
+        271254,
+        290630
+      ]
+    },
+    {
+      "context": 16384,
+      "starts": [
+        0,
+        40348,
+        80696,
+        121044,
+        161393,
+        201741,
+        242089,
+        282438
+      ]
+    }
+  ]
+}
