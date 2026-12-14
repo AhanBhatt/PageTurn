@@ -1,0 +1,16 @@
+{
+  "environment": "ENV-01",
+  "baseline": "3ac4bbc",
+  "development": [[1, 2049], [1, 8193], [4, 8193], [1, 16385], [1, 24577]],
+  "held_out": [[1, 6145], [4, 6145], [1, 12289], [2, 12289], [1, 17409], [1, 22529], [1, 28673], [1, 32705]],
+  "smollm2": [[1, 2049], [2, 6145], [1, 8129]],
+  "cache_steps": 64,
+  "model_steps": 64,
+  "warmup_rounds": 1,
+  "measured_rounds": 8,
+  "development_seed": 17,
+  "held_out_seed": 2027,
+  "bootstrap_draws": 10000,
+  "backends": ["pageturn-int8", "bf16-tc", "bf16-core", "fp8"],
+  "target_ratio": 0.9
+}
