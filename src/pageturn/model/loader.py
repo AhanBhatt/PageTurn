@@ -1,7 +1,6 @@
 """Load a pinned checkpoint locally with one BF16 model on the GPU."""
 
 from dataclasses import dataclass
-from functools import cached_property
 from pathlib import Path
 
 import torch
@@ -27,12 +26,6 @@ class LoadedModel:
     tokenizer: PreTrainedTokenizerBase
     geometry: Geometry
     adapter: type[DecoderAdapter]
-
-    @cached_property
-    def packed_layers(self):
-        from pageturn.model.projections import PackedLayer
-
-        return tuple(PackedLayer.from_layer(layer) for layer in self.model.model.layers)
 
     @property
     def device(self) -> torch.device:

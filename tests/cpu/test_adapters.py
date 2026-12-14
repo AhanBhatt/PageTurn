@@ -13,10 +13,10 @@ from pageturn.backends import FIXED_METADATA_BYTES, INDEX_BYTES
 from pageturn.cache.page_pool import CacheLayout
 from pageturn.cli import parser
 from pageturn.geometry import QWEN, SMOLLM2
+from pageturn.model._projection_experiment import PackedLayer
 from pageturn.model.adapters import ADAPTERS
 from pageturn.model.generation import generate
 from pageturn.model.loader import load_model
-from pageturn.model.projections import PackedLayer
 from pageturn.model.runner import DecoderRunner
 
 

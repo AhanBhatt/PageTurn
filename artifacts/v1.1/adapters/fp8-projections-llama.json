@@ -1,0 +1,30 @@
+{
+  "values": [
+    {
+      "projection": "K",
+      "range": 112.0,
+      "values": 1320960,
+      "clipped": 0,
+      "abs_max": 19.75
+    },
+    {
+      "projection": "V",
+      "range": 28.0,
+      "values": 1320960,
+      "clipped": 0,
+      "abs_max": 15.8125
+    }
+  ],
+  "worst": {
+    "relative_l2": 0.00427046837285161,
+    "mean_abs": 0.0004970032605342567,
+    "max_abs": 0.03125
+  },
+  "token_ids": [
+    [
+      1390,
+      1646,
+      284
+    ]
+  ]
+}

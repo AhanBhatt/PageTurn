@@ -78,6 +78,17 @@ FlashInfer 0.7.7's FA2 planner uses the page counts and fixed kernel settings. W
 
 The measured system is **ENV-01**, identified in the [benchmark environment](../README.md#benchmark-environment). The runtime checks for native BF16 CUDA support and selects launch schedules from matching profiles or a conservative generated schedule. This check alone cannot certify the compiler, FlashInfer kernels or memory capacity of another device.
 
+| ENV-01 check | Qwen2.5-1.5B-Instruct | SmolLM2-360M-Instruct |
+| --- | --- | --- |
+| Identical attention arithmetic against native Transformers | Exact logits on adapter sample | Exact logits on adapter sample |
+| PageTurn INT8 attention vs FP32 oracle over the same bytes | Passed | Passed |
+| BF16 and FP8 FlashInfer plan reuse vs fresh planning | Bitwise equal | Bitwise equal |
+| BF16, FP8 and INT8 last legal position and overflow | 32,768 accepted, 32,769 rejected | 8,192 accepted, 8,193 rejected |
+| Optimized BF16 FlashInfer logits vs native SDPA | Exceeds target | Exceeds target |
+| FP8 saturation on real projection sample | Some keys clipped | None observed |
+
+The [model validation report](model_validation.md) includes errors, input IDs and the separate prefill and decode controls. Compatibility here covers execution and the stated checks. It does not imply identical generated text or equivalent model quality.
+
 ```bash
 python -m pytest -q tests/cpu/test_adapters.py
 python -m pytest -q -s tests/gpu/test_gpu_adapters.py

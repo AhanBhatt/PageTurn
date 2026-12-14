@@ -1,0 +1,14 @@
+{
+  "environment": "ENV-01",
+  "role": "development",
+  "git_revision_at_start": "8fae3e8a85b0a8c66c339be050bd52bc6f8111c6",
+  "command": "python -m pytest -q -s tests/gpu/test_gpu_adapters.py --tb=short --disable-warnings --basetemp=artifacts/results/adapter-v11/pytest",
+  "model_locks": ["artifacts/assets.json", "artifacts/assets-smollm2.json"],
+  "dispatch": "generated fallback before calibration",
+  "passed": 18,
+  "failed": 0,
+  "warnings": 22,
+  "elapsed_seconds": 57.90,
+  "stdout": "pytest.log",
+  "cross_kernel_gate": "unmet on both models, measured separately from matched attention controls"
+}

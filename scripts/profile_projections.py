@@ -13,6 +13,7 @@ import torch
 from pageturn import cache_budget_for_pages, make_backend
 from pageturn.assets import read_lock, sha256, write_json
 from pageturn.kernels.dispatch import AUTO_DISPATCH
+from pageturn.model._projection_experiment import PackedLayer, PackedRunner
 from pageturn.model.generation import generate
 from pageturn.model.loader import load_model
 from pageturn.model.runner import DecoderRunner
@@ -66,14 +67,14 @@ def paired_interval(ratios):
     return np.quantile(np.median(sample, axis=1), [0.025, 0.975]).tolist()
 
 
-def measure(loaded, name, batch, length):
+def measure(loaded, packed, name, batch, length):
     prompts, teacher = prompts_for(batch, length)
     pages = batch * ((length + STEPS + 63) // 64)
     budget = cache_budget_for_pages(name, pages, loaded.geometry)
     backend = make_backend(name, budget, geometry=loaded.geometry)
     modes = {
         "original": DecoderRunner(loaded, backend),
-        "packed": DecoderRunner(loaded, backend, fuse_projections=True),
+        "packed": PackedRunner(loaded, backend, packed),
     }
     baseline = check_logits(modes["original"], prompts, teacher)
     metrics = compare(check_logits(modes["packed"], prompts, teacher), baseline)
@@ -107,14 +108,15 @@ def measure(loaded, name, batch, length):
 @torch.inference_mode()
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=Path("artifacts/v1.1/projections/paired.json"))
+    parser.add_argument("--output", type=Path, default=Path("artifacts/results/projections/paired.json"))
     args = parser.parse_args()
     loaded = load_model()
     torch.cuda.synchronize()
     torch.cuda.reset_peak_memory_stats()
     before = torch.cuda.memory_allocated()
     start = perf_counter()
-    assert len(loaded.packed_layers) == loaded.geometry.num_layers
+    packed = tuple(PackedLayer.from_layer(layer) for layer in loaded.model.model.layers)
+    assert len(packed) == loaded.geometry.num_layers
     torch.cuda.synchronize()
     packed_ms = (perf_counter() - start) * 1000
     evidence = {
@@ -133,7 +135,7 @@ def main():
     }
     for batch, length in SHAPES:
         for name in ("flashinfer-bf16", "pageturn-int8"):
-            case = measure(loaded, name, batch, length)
+            case = measure(loaded, packed, name, batch, length)
             evidence["cases"].append(case)
             write_json(args.output, evidence)
             print(json.dumps({key: value for key, value in case.items() if key != "runs"}), flush=True)
