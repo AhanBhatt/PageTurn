@@ -5,7 +5,7 @@ Verified on December 13, 2026, Pacific time. The authoritative checkout is
 under WSL2. The [original specification](docs/build_spec.md) is a byte-for-byte
 copy of `PageTurn_build_spec.md`. The checkout location follows the owner's
 explicit request. The GitHub repository is [AhanBhatt/PageTurn](https://github.com/AhanBhatt/PageTurn).
-Its existing private visibility is unchanged.
+The repository and both tagged releases are publicly accessible.
 
 **Result.** PageTurn admitted four 8K requests under the same 512 MiB cache
 budget that admitted two with FlashInfer BF16. With one 8K request on each backend,
