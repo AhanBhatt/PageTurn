@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pageturn"
-version = "1.0.0"
+version = "1.0.1"
 description = "Mixed INT8/BF16 paged decode attention on SM120"
 requires-python = ">=3.12,<3.13"
 license = "Apache-2.0"

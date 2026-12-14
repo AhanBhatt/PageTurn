@@ -11,7 +11,7 @@
     "test-cpu": {
       "status": "verified",
       "path": "artifacts/evidence/test-cpu",
-      "tests": 48,
+      "tests": 49,
       "errors": 0,
       "failures": 0,
       "skipped": 0

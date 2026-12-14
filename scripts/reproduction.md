@@ -128,7 +128,12 @@ code, runs all CPU tests, and validates the committed evidence without
 a checkpoint or CUDA. Include the pinned RULER submodule when checking
 out the project.
 
-Run the same checks locally in a dedicated Python 3.12 environment:
+The manual dispatch menu also accepts the `pageturn-cpu-one-shot` label
+for a repository-scoped Linux x86_64 runner. That route uses the same
+checkout, Python setup, lint, test and audit steps. The automatic
+push and pull-request runs use GitHub's hosted runner.
+
+Run the same checks locally in a dedicated Python 3.12 environment.
 
 ```bash
 git submodule update --init third_party/RULER

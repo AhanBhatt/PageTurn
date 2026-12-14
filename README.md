@@ -51,7 +51,7 @@ The [technical report](docs/technical_report.md) includes all 13 integrated case
 | Median step at admitted batch | 19.16 ms | 23.25 ms |
 | Aggregate output rate at admitted batch | 73.06/s | 104.94/s |
 
-The [32K functional run](artifacts/environment/model-maximum-length.json) used 32,512 prompt tokens and 256 output predictions on the same saved trace. PageTurn used its non-split fallback above 16,384 visible tokens. **Live KV shrank by 47.56%** at the last input. This fraction excludes weights, workspace, inactive pool storage and allocator retention. The [capacity records](artifacts/evidence/bench-capacity) cover one measured run per backend after warmup.
+The [32K functional run](artifacts/environment/model-maximum-length.json) used 32,512 prompt tokens and 256 output predictions on the same saved trace. PageTurn used its non-split fallback above 16,384 visible tokens. **Live KV shrank by 47.56%** at the last input. This fraction excludes weights, workspace, inactive pool storage and allocator retention. The [capacity records](artifacts/evidence/bench-capacity) cover one measured run per backend after warmup. The [instrumented capacity repeat](artifacts/evidence/bench-capacity-sampled/telemetry.md) also records device-wide VRAM during each measured run.
 
 ### Same-token model performance
 
