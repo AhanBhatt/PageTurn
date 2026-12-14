@@ -239,6 +239,7 @@ else
 fi
 
 collect demo-traces python -m pageturn.demo.trace
+collect worker-check python scripts/check_live_demo.py --output "$attempt/live-worker.json"
 report_output="$attempt/technical_report.md"
 if "$publish_report"; then report_output="docs/technical_report.md"; fi
 collect report pageturn report --results "$attempt" --output "$report_output"

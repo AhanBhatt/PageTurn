@@ -66,3 +66,23 @@ The explicit-dequantization ablation writes a full FP32 K/V history
 into buffers also allocated before timing. The rotating experiment
 measures active cache bytes touched by each variant separately from
 reserved backing arenas and workspace.
+
+### Release benchmark checks
+
+In addition to the dedicated kernel tests, all 466 release fixtures
+checked attention before timing. The largest absolute error for dispatched
+PageTurn attention against the BF16-rounded FP32 cache oracle was
+0.001953125. The largest relative L2 error across those fixtures was
+0.00021344. These are maxima over the larger timing matrix. For the
+FlashInfer BF16 control against its own BF16-input oracle the corresponding
+figures were 0.0078125 and 0.00367409. Each operation passed the
+elementwise absolute-plus-relative threshold. The
+[operation summaries](../artifacts/evidence/bench-kernels/summary.csv)
+include the per-case comparisons and the actual algorithm chosen.
+
+The combined checks overwrite the target append slot and any page to be
+sealed with sentinel values before the untimed calls. They require the
+new BF16 entries to match exactly and compare packed destinations against
+the independent CPU quantizer, including FP32 scales. The planned release
+cases cover contiguous and shuffled physical layouts, all three held-out
+seeds and separate ragged and rotating workloads.
