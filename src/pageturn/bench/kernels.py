@@ -61,7 +61,10 @@ class Variant:
 def _make_cases(config, tune, quick):
     if quick:
         lengths = (64, 512)
-        return [Case("quick", (length,), config["seeds"][0], "random") for length in lengths]
+        cases = [Case("quick", (length,), config["seeds"][0], "random") for length in lengths]
+        if not tune:
+            cases.append(Case("quick", (512,), config["seeds"][0], "random", "rotating"))
+        return cases
     cases = []
     for suite, lengths in config["lengths"].items():
         for batch, length, seed, layout in itertools.product(
@@ -90,12 +93,14 @@ def _cuda_times(variants, timing, copies):
     ends = [torch.cuda.Event(enable_timing=True) for _ in variants]
     rounds = {name: [] for name in variants}
     names = list(variants)
+    offsets = {name: index * copies // len(names) for index, name in enumerate(names)}
     for round_index in range(timing.rounds):
         order = names if round_index % 2 == 0 else reversed(names)
         for start, end, name in zip(starts, ends, order):
             start.record()
             for repeat in range(timing.repetitions):
-                variants[name].run((round_index * timing.repetitions + repeat) % copies)
+                copy = (offsets[name] + round_index * timing.repetitions + repeat) % copies
+                variants[name].run(copy)
             end.record()
             end.synchronize()
             rounds[name].append(start.elapsed_time(end) * 1000 / timing.repetitions)
@@ -205,8 +210,11 @@ def _variants(fixture, dispatch, tune, quick, tensor_cores):
 def _case_result(case, timing, config, tune, quick, dispatch, hardware, device):
     l2 = hardware["l2_bytes"]
     minimum = (2 * l2 + 1 if l2 else 128 * 1024**2) if case.mode == "rotating" else 0
+    torch.cuda.reset_peak_memory_stats(device)
     fixture = KernelFixture(case.lengths, case.seed, case.layout, minimum, device, tune=tune)
-    variants = _variants(fixture, dispatch, tune, quick, config.get("flashinfer_tensor_cores", True))
+    selected_mode = dispatch.flashinfer_tensor_cores
+    tensor_cores = config.get("flashinfer_tensor_cores", True if selected_mode is None else selected_mode)
+    variants = _variants(fixture, dispatch, tune, quick, tensor_cores)
     errors = {}
     startup = torch.cuda.Event(enable_timing=True)
     ready = torch.cuda.Event(enable_timing=True)
@@ -219,6 +227,8 @@ def _case_result(case, timing, config, tune, quick, dispatch, hardware, device):
     ready.record()
     ready.synchronize()
     samples = _cuda_times(variants, timing, fixture.copies)
+    peak_allocated = torch.cuda.max_memory_allocated(device)
+    peak_reserved = torch.cuda.max_memory_reserved(device)
     results = []
     for name, variant in variants.items():
         rounds = samples[name]
@@ -251,10 +261,13 @@ def _case_result(case, timing, config, tune, quick, dispatch, hardware, device):
             "backend": name, "actual_algorithm": variant.algorithm,
             "operation": variant.operation, "cache_dtype": variant.cache_dtype,
             "scale_dtype": "fp32" if variant.cache_dtype == "int8/bf16" else None,
+            "scale_axes": "K:page/head/channel,V:page/head/token" if variant.cache_dtype == "int8/bf16" else None,
             "seal_events_per_step": variant.seal_events,
             "working_set_bytes": working_set, "working_set_copies": fixture.copies,
             "cache_arena_bytes": fixture.cache_bytes(is_baseline),
             "workspace_bytes": variant.workspace, "l2_bytes": l2,
+            "fixture_peak_torch_allocated_bytes": peak_allocated,
+            "fixture_peak_torch_reserved_bytes": peak_reserved,
             "median_us": statistics.median(rounds), "p95_us": _quantile(rounds, 0.95),
             "iqr_us": _quantile(rounds, 0.75) - _quantile(rounds, 0.25),
             "rounds_us": rounds, "paired_speedup_ci95": speedup,

@@ -35,11 +35,13 @@ class DecodeDispatch:
 
     def __init__(self, device: torch.device, path: Path = DEFAULT_DISPATCH) -> None:
         self.rows: dict[int, list[tuple[int, DecodeChoice]]] = {}
+        self.flashinfer_tensor_cores: bool | None = None
         if not path.is_file():
             return
         document = json.loads(path.read_text(encoding="utf-8"))
         if document["hardware"] != hardware_fingerprint(device):
             return
+        self.flashinfer_tensor_cores = document.get("flashinfer_tensor_cores")
         for row in document["choices"]:
             choice = DecodeChoice(row["splits"], row["num_warps"], row["tile_tokens"])
             self.rows.setdefault(row["batch"], []).append((row["length"], choice))
