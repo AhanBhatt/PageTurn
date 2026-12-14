@@ -40,12 +40,27 @@ peaks and device admission figures in its raw record.
 Use `--include-fp8` for the separately labeled FlashInfer FP8 quality
 path. Doctor records its own optional FP8 check in either case.
 `--skip-profiling` and `--skip-video` produce a partial attempt and a
-nonzero exit status. Nsight Systems and Nsight Compute are supplied by
-the host's tools. If they are missing, a capture fails, or the driver
-denies access to performance counters under WSL, the profile records
-and verifier identify the missing evidence. The other release stages
-can still produce usable results. The video renderer requires the
-tools documented by `python scripts/render_demo.py --help`.
+nonzero exit status. The default requires all four Nsight Systems
+captures and all four Nsight Compute captures. When profiling runs,
+the workflow also writes `profiles/release/timeline.json` from the
+Nsight Systems traces and `profiles/release/kernel-resources.json`
+from the compiled CUDA kernels. Profiling failures remain in the
+step ledger. The video renderer requires the tools documented by
+`python scripts/render_demo.py --help`.
+
+Pass `--allow-counter-denial` on a Windows host that denies performance
+counter access under WSL. The verifier accepts this exception only
+when all four Nsight Compute logs contain `ERR_NVGPUCTRPERM` and all
+four corresponding Nsight Systems timelines and compiled resource
+reports pass verification. In that case the verifier reports
+`verified_with_limitations`. Missing tools, other capture errors,
+absent alternative evidence, and failures in other release stages
+still make the attempt fail. The other release stages can still
+produce usable results.
+
+```bash
+bash scripts/reproduce_release.sh --reuse-env --preserve-dispatch --allow-counter-denial
+```
 
 ## Evidence and status
 

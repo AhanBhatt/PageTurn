@@ -13,6 +13,7 @@ Run the full release workflow sequentially on the target GPU.
   --preserve-dispatch Reuse the bundled tuning evidence and frozen dispatch.
   --publish-report   Write docs/technical_report.md instead of an attempt-local report.
   --strict-cross-kernel Require native SDPA vs optimized FlashInfer to meet the logit gates.
+  --allow-counter-denial Allow verified Windows counter denial with full alternative profiling evidence.
   --skip-profiling   Omit Nsight captures and record the missing release evidence.
   --skip-video       Omit the video and record the missing release evidence.
   --dry-run          Print the commands and output locations without running them.
@@ -30,6 +31,7 @@ include_fp8=false
 preserve_dispatch=false
 publish_report=false
 strict_cross_kernel=false
+allow_counter_denial=false
 skip_profiling=false
 skip_video=false
 while (( $# )); do
@@ -40,6 +42,7 @@ while (( $# )); do
         --preserve-dispatch) preserve_dispatch=true ;;
         --publish-report) publish_report=true ;;
         --strict-cross-kernel) strict_cross_kernel=true ;;
+        --allow-counter-denial) allow_counter_denial=true ;;
         --skip-profiling) skip_profiling=true ;;
         --skip-video) skip_video=true ;;
         -h|--help) usage; exit 0 ;;
@@ -235,7 +238,15 @@ collect retrieval pageturn eval retrieval --split test "${quality_options[@]}"
 if "$skip_profiling"; then
     omit profiling
 else
-    collect profiling python -m pageturn.bench.profile collect --tool both --run-dir "$attempt/profiles/release"
+    if ! run_step profiling python -m pageturn.bench.profile collect --tool both --run-dir "$attempt/profiles/release"; then
+        if ! "$allow_counter_denial"; then
+            failures=$((failures + 1))
+        else
+            printf 'Profiling failed. The release verifier will check for the allowed counter denial and complete alternative evidence.\n' >&2
+        fi
+    fi
+    collect profile-timeline python scripts/analyze_profiles.py --run-dir "$attempt/profiles/release"
+    collect kernel-resources python scripts/kernel_resources.py --output "$attempt/profiles/release/kernel-resources.json"
 fi
 
 collect demo-traces python -m pageturn.demo.trace
@@ -252,7 +263,9 @@ elif "$dry_run" || { step_passed demo-traces && step_passed capacity && step_pas
 else
     omit "video (fresh trace, capacity, or report unavailable)"
 fi
-collect verify-release python -m pageturn.verify_release --results "$attempt"
+verify_options=()
+if "$allow_counter_denial"; then verify_options+=(--allow-counter-denial); fi
+collect verify-release python -m pageturn.verify_release --results "$attempt" "${verify_options[@]}"
 
 if "$dry_run"; then exit 0; fi
 printf 'Reproduction step ledger %s\n' "$steps"
