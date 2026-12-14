@@ -48,7 +48,7 @@ class KernelFixture:
         capacity = sum(bf16_counts)
         # The development sweep used the input generator for its permutation.
         # Held-out layouts must differ only in physical placement.
-        layout_rng = rng if tune else torch.Generator(device=device).manual_seed(seed)
+        layout_rng = rng if tune else torch.Generator(device=device).manual_seed(seed + 1)
         physical = (
             torch.randperm(capacity, generator=layout_rng, device=device).int()
             if layout == "random" else torch.arange(capacity, device=device, dtype=torch.int32)

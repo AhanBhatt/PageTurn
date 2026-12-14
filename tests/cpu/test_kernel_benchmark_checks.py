@@ -67,7 +67,7 @@ def _row(case):
     return json.dumps({
         "case_id": case,
         "records": [{"case_id": case, "status": "passed", "backend": "fixture",
-                     "round_count": 1, "rounds_us": [20.0]}],
+                     "round_count": 1, "rounds_us": [20.0], "warmup": 5, "repetitions": 10}],
     }).encode()
 
 
@@ -95,3 +95,11 @@ def test_resume_keeps_and_rejects_corrupt_or_duplicate_records(tmp_path, bad_lin
     with pytest.raises(ValueError, match=reason):
         _read_cases(raw, {"first", "second"})
     assert raw.read_bytes() == contents
+
+
+def test_resume_rejects_records_with_incompatible_timing_protocol(tmp_path):
+    raw = tmp_path / "raw.jsonl"
+    raw.write_bytes(_row("case") + b"\n")
+    with pytest.raises(ValueError, match="Incompatible timing settings"):
+        _read_cases(raw, {"case"}, timing=Timing(5, 1, 11))
+    assert set(_read_cases(raw, {"case"}, timing=Timing(5, 1, 10))) == {"case"}

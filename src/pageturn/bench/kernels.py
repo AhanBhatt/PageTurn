@@ -296,6 +296,8 @@ def _case_result(case, timing, config, tune, quick, dispatch, hardware, device):
             "rounds_us": rounds, "paired_speedup_ci95": speedup,
             "fallback": variant.fallback, "status": "passed",
             "correctness": errors.get(name, "covered_by_kernel_tests"),
+            "append_exact": True if variant.operation == "combined" else None,
+            "seal_exact": True if variant.operation == "combined" and variant.seal_events else None,
             **(variant.choice._asdict() if variant.choice else {}),
         })
     return {
@@ -303,7 +305,7 @@ def _case_result(case, timing, config, tune, quick, dispatch, hardware, device):
     }
 
 
-def _read_cases(path: Path, expected_ids: set[str]) -> dict:
+def _read_cases(path: Path, expected_ids: set[str], *, timing: Timing | None = None) -> dict:
     if not path.exists():
         return {}
     cases = {}
@@ -332,14 +334,14 @@ def _read_cases(path: Path, expected_ids: set[str]) -> dict:
                     raise ValueError(f"Cannot resume an incomplete kernel case: {case_id}")
                 variants = set()
                 for record in records:
-                    _check_resume_measurement(record, case_id, variants)
+                    _check_resume_measurement(record, case_id, variants, timing)
             if not terminated:
                 stream.write(b"\n")
             cases[case_id] = row
     return cases
 
 
-def _check_resume_measurement(record, case_id, variants):
+def _check_resume_measurement(record, case_id, variants, timing):
     if not isinstance(record, dict):
         raise TypeError(f"Invalid kernel measurement in resumed case: {case_id}")
     name = record.get("backend")
@@ -351,6 +353,11 @@ def _check_resume_measurement(record, case_id, variants):
         or not all(type(value) in (int, float) and math.isfinite(value) and value > 0 for value in rounds)
     ):
         raise ValueError(f"Invalid or duplicate kernel measurement in resumed case: {case_id}/{name}")
+    if timing is not None and (
+        record.get("round_count") != timing.rounds or record.get("warmup") != timing.warmup
+        or type(record.get("repetitions")) is not int or record["repetitions"] < timing.repetitions
+    ):
+        raise ValueError(f"Incompatible timing settings in resumed kernel case: {case_id}/{name}")
     variants.add(name)
 
 
@@ -394,10 +401,19 @@ def _write_summary(run_dir, latest, hardware, planned, quick, tune):
         "",
         "Paired intervals bootstrap the median of per-round ratios with 1,000 resamples.",
         (
-            "The rotating mode cycles distinct device regions of populated cache payload. "
-            "The split-merge row reuses the compact partial-state buffer."
+            "Rotating timings visit every allocated replica and report the number of regions "
+            "visited during timing. The split-merge row reuses a single compact partial-state buffer."
         ),
     ]
+    if not tune:
+        report.extend([
+            "",
+            (
+                "Held-out page layouts reuse identical Q, K, and V projections for the same seed and shape. "
+                "Before timing each combined operation, the harness poisons its append and seal destinations, "
+                "then checks the appended BF16 values and, where applicable, exact INT8 codes and FP32 scales."
+            ),
+        ])
     if quick:
         report.extend(["", "Quick run. Its smaller case and timing settings are recorded in the raw output."])
     (run_dir / "report.md").write_text("\n".join(report) + "\n", encoding="utf-8")
@@ -449,8 +465,8 @@ def run_kernel_suite(
     failures = run_dir / "failures.jsonl"
     failures.touch(exist_ok=True)
     cases = _make_cases(config, tune, quick)
-    latest = _read_cases(path, {case.id for case in cases})
     timing = Timing(**config["timing"]) if not quick else Timing(warmup=5, rounds=3, repetitions=10)
+    latest = _read_cases(path, {case.id for case in cases}, timing=timing)
     device = torch.device("cuda", torch.cuda.current_device())
     precision = torch.get_float32_matmul_precision()
     torch.set_float32_matmul_precision("highest")
