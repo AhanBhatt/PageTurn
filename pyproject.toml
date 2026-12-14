@@ -29,3 +29,6 @@ markers = ["gpu: requires a CUDA GPU", "model: requires the pinned Qwen model"]
 
 [tool.ruff]
 line-length = 110
+
+[tool.setuptools.package-data]
+"pageturn.demo" = ["static/*"]

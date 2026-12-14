@@ -30,6 +30,7 @@ def parser() -> argparse.ArgumentParser:
             "pageturn-int8",
             "pageturn-reference",
             "flashinfer-bf16",
+            "flashinfer-fp8",
             "hf-reference",
         ],
     )
@@ -53,6 +54,9 @@ def parser() -> argparse.ArgumentParser:
     quality = commands.add_parser("eval")
     quality.add_argument("action", choices=["conditional-ppl", "retrieval"])
     quality.add_argument("--split", choices=["validation", "test"], required=True)
+    quality.add_argument("--include-fp8", action="store_true")
+    demo = commands.add_parser("demo")
+    demo.add_argument("--port", type=int, default=8000)
     for item in (quality, kernels, decode, capacity, tune):
         item.add_argument("--run-dir", type=Path, help="Resume an interrupted run on the same revision")
     return root
@@ -143,6 +147,7 @@ def main(argv=None) -> int:
                 "-s",
                 f"tests/{args.suite}",
                 f"--junit-xml={path}/pytest.xml",
+                f"--basetemp={path}/pytest-work",
             ]
             with (
                 (path / "pytest.log").open("w") as log,
@@ -157,6 +162,13 @@ def main(argv=None) -> int:
             record(path / "raw.jsonl", {"command": command, "exit_code": status})
             if status:
                 raise subprocess.CalledProcessError(status, command)
+        elif cmd == "demo":
+            import uvicorn
+
+            from pageturn.demo.server import create_app
+
+            print(f"Trace viewer http://127.0.0.1:{args.port}", flush=True)
+            uvicorn.run(create_app(), host="127.0.0.1", port=args.port, workers=1)
         elif cmd == "generate":
             _generate(args, path, manifest)
         elif cmd == "data":
@@ -178,9 +190,9 @@ def main(argv=None) -> int:
         elif action == "conditional-ppl":
             from pageturn.eval.conditional_ppl import evaluate_conditional_ppl
 
-            evaluate_conditional_ppl(args.split, path)
+            evaluate_conditional_ppl(args.split, path, include_fp8=args.include_fp8)
         elif action == "retrieval":
             from pageturn.eval.retrieval import evaluate_retrieval
 
-            evaluate_retrieval(args.split, path)
+            evaluate_retrieval(args.split, path, include_fp8=args.include_fp8)
     return 0

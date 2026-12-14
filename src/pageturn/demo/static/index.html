@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PageTurn · KV cache explorer</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <a href="/" class="wordmark"><svg width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M3 6L21 2V25L3 30Z" fill="#66dec4"/><path d="M11 9L29 5V28L11 33Z" fill="#e5fcef"/><path d="M19 13L34 9V27L19 31Z" fill="#a9a0ff"/><path d="M19 31V13L11 9" stroke="#112222" stroke-width="2"/></svg>PageTurn</a>
+  <nav aria-label="Workspace">
+    <button data-view="viewer" class="selected">Cache explorer</button>
+    <button data-view="compare">Comparison</button>
+    <button data-view="evidence">Evidence</button>
+  </nav>
+  <div class="device"><i></i><span id="gpu">Local GPU</span></div>
+</div></header>
+<main class="wrap">
+<div class="headline"><div><div class="eyebrow">QWEN2.5-1.5B-INSTRUCT &nbsp; / &nbsp; BF16 WEIGHTS</div>
+<h1 id="title">Inside the KV cache</h1></div><div id="source"></div></div>
+<div id="error" role="alert" hidden></div>
+<section id="viewer">
+  <div class="controls">
+    <div class="tabs" id="presets"><button data-preset="page_boundary" class="selected">Page boundary</button><button data-preset="long_context">8K context</button><button data-preset="live">Live prompt</button></div>
+    <label>Backend <select id="backend"><option value="pageturn-int8">PageTurn INT8</option><option value="flashinfer-bf16">FlashInfer BF16</option></select></label>
+  </div>
+  <div class="layout">
+    <article class="panel cache">
+      <div class="row"><h2>Page table</h2><span class="tag" id="format">64 tokens / page</span></div>
+      <div id="metrics" class="metrics"></div>
+      <div class="maphead row"><h3>Logical → physical pages</h3><span id="page-count"></span></div>
+      <div id="map" class="map"></div>
+      <div class="key"><span><i class="sealed"></i>INT8 page</span><span><i class="bf16"></i>BF16 data</span><span><i class="empty"></i>Reserved</span></div>
+      <div class="row"><h3 id="tail-name">Mutable tail</h3><span id="tail-count"></span></div>
+      <div id="tail"></div>
+      <div id="message" class="message"></div>
+      <div class="player">
+        <div class="row"><h3>Step latency <small>· ms</small></h3><strong id="latency"></strong></div>
+        <svg viewBox="0 0 720 80" id="chart" role="img" aria-label="Per-step latency with page seals highlighted" preserveAspectRatio="none"></svg>
+        <input type="range" id="timeline" aria-label="Trace step" value="0" min="0" max="1">
+        <div class="row playback"><button id="play" class="action">▶ &nbsp;Play</button><button id="next">Next seal ↗</button><button id="end">End</button><span id="position"></span></div>
+      </div>
+    </article>
+    <aside class="panel">
+      <div class="row"><h2>Generation</h2><span id="status" class="tag"></span></div>
+      <div id="custom" hidden>
+        <textarea id="prompt" rows="4" aria-label="Your prompt" maxlength="8192">Explain why a GPU cache needs a page table.</textarea>
+        <div class="row"><label>Max tokens <input type="number" id="limit" value="128" min="1" max="512"></label><button id="run" class="action">Generate ↗</button></div>
+      </div>
+      <div id="input"></div><div class="row"><h3 id="output-label">Model output</h3></div>
+      <div id="output"></div>
+      <dl id="details"></dl>
+      <div class="note" id="note"></div>
+    </aside>
+  </div>
+</section>
+<section id="compare" hidden>
+  <div class="controls"><div class="tabs" id="comparisons"><button data-compare="page_boundary" class="selected">Page boundary</button><button data-compare="long_context">8K context</button><button data-compare="capacity_512mib">512 MiB capacity</button></div></div>
+  <div id="comparison"></div>
+</section>
+<section id="evidence" hidden></section>
+<footer><span>PageTurn &nbsp; / &nbsp; Single-GPU paged attention</span><span>28 layers · 12 query heads · 2 KV heads · 128 channels</span></footer>
+</main>
+</body></html>
