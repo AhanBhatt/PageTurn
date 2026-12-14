@@ -57,3 +57,62 @@ comparison and the layer checks. The runner still uses FlashInfer
 for the production BF16 control. The [conditional likelihood
 evaluation](../artifacts/evidence/eval-conditional-ppl) uses that same
 control to measure the effect of compression on the actual decode path.
+
+## Held-out timing
+
+[All 466 one-layer fixtures](../artifacts/evidence/bench-kernels)
+completed with 5,358 operation records. The median paired ratio of
+FlashInfer time to PageTurn attention time was 0.496 across the 120
+regular cases. PageTurn won 18 of those attention comparisons. The
+combined operation won **none of the 466** paired comparisons after
+including append and every required seal. These are one-layer results.
+
+On a random-layout 8,192-token fixture at batch 1 and seed 101, dispatch
+took 53.65 µs including merge. Non-split PageTurn took 208.12 µs, explicit
+FP32 materialization followed by dense attention took 131.41 µs, and
+preplanned FlashInfer BF16 took 22.85 µs. Rotating 16 copies raised
+FlashInfer to 35.16 µs while PageTurn measured 53.43 µs. The active
+rotating payloads were 128.00 and 67.48 MiB respectively on a GPU with
+32 MiB of L2. Both workloads exceed twice L2 capacity. Reuse within a
+launch or between variants can still occur.
+
+The [full model matrix](../artifacts/evidence/bench-decode) places those
+differences in context. At batch 1 and 8K, PageTurn's median step was
+2.4% slower. Peak PyTorch allocation fell 6.8%, including the weights.
+At batch 8 and 8K those changes became 16.3% slower and 19.7% less
+allocated memory. Four decode steps per request sealed pages, one
+during TTFT. Each median sealing measurement therefore pools just 15
+post-TTFT batch steps. Small differences from ordinary-step latency
+can be dominated by clock variation and host dispatch. The much larger
+16K penalty coincides with dispatch crossing into the non-split path
+after output one.
+
+## Why fixed-scale FP8 regressed
+
+The [validation-only probe](../artifacts/evidence/fp8-diagnostic.json)
+used the frozen E4M3FN implementation after the held-out run. It
+observed the original BF16 projections on three independent windows
+at 2,048, 8,192 and 16,384 tokens, with eight decode steps apiece.
+It retained the original global scales and the original test results.
+
+- All 641,836 clipped key scalars came from layer 0. Keys reached an
+  absolute value of 328 during prefill against an effective range of
+  ±112. Only 12 value scalars clipped, in layers 26 and 27.
+- Nine first-prediction probes at layers 0, 14 and 27 found zero stored
+  FP8 byte mismatches. The largest relative L2 error between FA2 and
+  the BF16-rounded FP32 oracle on the same stored codes was 0.00313.
+- Holding queries fixed and comparing FP32 attention on the same
+  projected inputs, clipping alone changed the layer-0 output by up to
+  0.07090 relative L2. Rounding after clipping changed it by up to
+  0.27458 relative L2 on the 8K probe. The effects use different
+  denominators and cannot be added.
+
+Both range and precision losses are visible before the FlashInfer
+kernel runs. This diagnostic cannot assign a fraction of the final
+perplexity regression to either one. Testing different scales would
+be a new development experiment. The published comparison applies to
+this exact fixed-scale implementation.
+
+```bash
+python scripts/diagnose_fp8.py --output artifacts/results/fp8-diagnostic.json
+```
