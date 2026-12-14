@@ -33,9 +33,11 @@ The grouped schedule reuses a tile across query heads. For the key product
 the scale multiplies the query per channel. For the value product it
 multiplies the probability per token. In both products the kernel splits
 the scaled FP32 operand into three BF16 pieces, computes dot products with
-the exactly representable codes or tail and accumulates into FP32. This
-changes the reduction order. It does not change the stored quantization
-or the acceptance tolerances. The independent reference still expands
+the exactly representable signed codes and accumulates into FP32. For
+the tail, Q and K enter the BF16 dot product directly. The probability
+operand still uses three pieces for the product with BF16 values.
+The reduction order changes, while stored quantization and acceptance
+tolerances stay fixed. The independent reference still expands
 the codes in FP32.
 
 The online softmax combines a tile with the running state by rescaling

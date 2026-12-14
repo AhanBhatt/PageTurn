@@ -61,7 +61,7 @@ def paired(summary):
     yield "## Paired cache and model workloads\n"
     yield (
         "All times are mean synchronized wall milliseconds per step, including the final prompt replay. "
-        "Each case has eight matched 64-step rounds plus one untimed warmup. Pairs share weights and "
+        "Each case has eight matched 64-step rounds and one excluded warmup. Pairs share weights and "
         "validation tokens in the model run. Synthetic cache runs use matching inputs for every layer. "
         "Every trajectory ends with a seal. See [the protocol](v11_protocol.md) for the time boundaries.\n"
     )
@@ -170,7 +170,7 @@ def graph():
                     interval(ratio["paired_95pct"]),
                 ]
             )
-    yield from table(["Mode", "B", "Tokens", "PT", "Core", "TC", "TC16", "PT change", "95% interval"], data)
+    yield from table(["Mode", "B", "Tokens", "PT", "TC", "Core", "TC16", "PT change", "95% interval"], data)
 
 
 def kernels():

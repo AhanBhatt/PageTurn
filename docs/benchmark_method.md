@@ -71,6 +71,8 @@ The sealing profile also requires an actual pack launch.
 
 ## Integrated model latency
 
+This 256-output test measures fixed generation workloads separately from the 64-step paired v1.1 experiment.
+
 The two primary backends share one loaded BF16 Qwen2.5-1.5B-Instruct
 model and the same non-attention runner. The trace manifest records saved
 offsets into the locked WikiText validation token stream. Both backends
@@ -137,6 +139,8 @@ BF16 baseline floor. These quality measurements answer a different
 question from numerical comparisons against the same compressed cache.
 
 ## Commands
+
+See [reproducing v1.1](../scripts/reproduction.md#inspecting-measurements) for the paired comparisons, bootstrap analysis and graph study.
 
 ```bash
 python scripts/check_dispatch_v11.py

@@ -54,10 +54,10 @@ and for FP8, including reordered batches and a step retry.
 The real-projection FP8 check records the representable range before
 clamping and compares each stored byte with an independent E4M3FN cast.
 The [Qwen sample](../artifacts/v1.1/adapters/fp8-projections-qwen2.json)
-clipped 3,170 of 924,672 keys at magnitude 112 and no values.
+clipped 3,170 of 924,672 key elements at magnitude 112 and no value elements.
 Its largest key magnitude was 320. The
 [SmolLM2 sample](../artifacts/v1.1/adapters/fp8-projections-llama.json)
-clipped no keys or values out of 1,320,960 of each. Both passed the
+clipped no key or value elements out of 1,320,960 of each. Both passed the
 original FP8 same-cache attention check. Byte accuracy validates the
 packing implementation. It does not remove clipping error or establish
 model quality for arbitrary prompts.
@@ -71,8 +71,8 @@ storage, so the experiment held only one set of weights. Packing took
 116.3 ms once and temporarily allocated another 52.5 MiB. Live allocated
 bytes returned to their original count.
 
-Each row uses six alternating pairs on the same generated Qwen token
-stream. The first prediction is warmup for the decode interval. For the
+Each row uses six alternating pairs on the same seeded synthetic token
+stream drawn from the Qwen vocabulary. The first prediction is warmup for the decode interval. For the
 remaining 31 steps, wall time includes input staging, model execution,
 cache operations and the transfer of GPU argmax results to the host.
 The ratio is the median of paired step-median ratios. Below 1 means
@@ -182,12 +182,11 @@ The [benchmark method](benchmark_method.md) defines the measurement
 boundaries. Integrated timing shares model weights, input IDs, forced
 continuation IDs, and prefill across the two backends. Wall-clock token
 timings include model operations, cache appends, sealing when required,
-and synchronization at sampled-token transfer. FlashInfer's CPU
-planning is included in elapsed time and recorded separately. Hardware
-and software matching select tuned PageTurn buckets. The raw records
-preserve the actual algorithm names and the exact step indices that
-used default dispatch, including steps that cross the upper tuned
-length.
+and synchronization at sampled-token transfer. FlashInfer's CPU planning contributes
+to elapsed time. Generation records include per-step planning times
+and fallback indices. In the separate paired v1.1 experiment, each trial
+records plan and reuse counts and the final algorithm. Only the excluded
+warmup records individual planning times and a fallback count.
 
 The ordinary run records report PyTorch allocator peaks, live and
 reserved cache bytes, and separately counted attention workspace.

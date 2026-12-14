@@ -72,7 +72,7 @@ The four paged backends use causal FlashInfer prefill. A BF16 cache token uses 2
 
 `cache_budget_for_pages(backend_name, pages, geometry)` returns arena bytes, including PageTurn's eight mutable tails and metadata or FlashInfer's page indices and metadata. Count full reserved pages for PageTurn, and round each request up to a whole page for FlashInfer. The attention workspace, weights, activations, allocator reservations and CUDA context also contribute to total VRAM.
 
-FlashInfer 0.7.7's FA2 planner uses the page counts and fixed kernel settings. While request order and page counts remain fixed, PageTurn updates the last-page lengths in the wrapper's device buffer on the owning stream. The wrapper plans again when page counts or request order change or a request is released. Other backends replan every step. Use `reuse_plan=False` for the always-replan control. This optimization depends on the pinned FlashInfer implementation. Revalidate it before a dependency upgrade.
+FlashInfer 0.7.7's FA2 planner uses the page counts and fixed kernel settings. While request order and page counts remain fixed, PageTurn updates the last-page lengths in the wrapper's device buffer on the owning stream. The wrapper plans again when page counts or request order change or a request is released. Other FlashInfer implementations replan every step. Use `reuse_plan=False` for the always-replan control. This optimization depends on the pinned FlashInfer implementation. Revalidate it before a dependency upgrade.
 
 ## Validation scope
 
