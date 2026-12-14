@@ -8,12 +8,15 @@ from pageturn.cache.quantization import quantize_page
 from pageturn.cache.reference import attention, gather_history
 from pageturn.kernels.append import append_tail, copy_prefill_tail
 from pageturn.kernels.decode import decode
+from pageturn.kernels.dispatch import DecodeDispatch
 from pageturn.kernels.seal import pack_pages, seal_pages
 
 pytestmark = [pytest.mark.gpu, pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required")]
 
 
-def _ragged(geometry, lengths, grouped, fused, splits, tile, distribution="normal", *, blocked=False):
+def _ragged(
+    geometry, lengths, grouped, fused, splits, tile, distribution="normal", *, blocked=False, warps=4,
+):
     hq, hkv, dim = geometry
     generator = torch.Generator(device="cuda").manual_seed(17)
     batch = len(lengths)
@@ -62,7 +65,10 @@ def _ragged(geometry, lengths, grouped, fused, splits, tile, distribution="norma
         attention(query, *gather_history(pool, 0, slot))
         for query, slot in zip(q, reversed(range(batch)), strict=True)
     ])
-    options = {"splits": splits, "tile_tokens": tile, "grouped": grouped, "blocked": blocked}
+    options = {
+        "splits": splits, "tile_tokens": tile, "grouped": grouped, "blocked": blocked,
+        "num_warps": warps,
+    }
     if fused:
         options.update(append_k=new_k, append_v=new_v)
     for fp32 in (True, False):
@@ -112,3 +118,24 @@ def test_grouped_extremes(distribution):
 def test_sanitizer_grouped_smoke():
     _ragged((15, 5, 64), (1, 64, 65, 128), True, True, 4, 64)
     _ragged((12, 2, 128), (1, 64, 65, 128), True, True, 4, 64, blocked=True)
+
+
+@pytest.mark.parametrize(
+    "geometry,limit,lengths",
+    [
+        ((12, 2, 128), 32768, (8192, 8193)),
+        ((12, 2, 128), 32768, (16384, 16385)),
+        ((12, 2, 128), 32768, (32767, 32768)),
+        ((15, 5, 64), 8192, (8191, 8192)),
+    ],
+)
+def test_selected_schedule_at_limits(geometry, limit, lengths):
+    heads, kv, dim = geometry
+    dispatch = DecodeDispatch(
+        "cuda", query_heads=heads, kv_heads=kv, head_dim=dim, max_length=limit,
+    )
+    choice, _ = dispatch.pick(len(lengths), max(lengths))
+    _ragged(
+        geometry, lengths, choice.grouped, dispatch.fuse_append(len(lengths), max(lengths)),
+        choice.splits, choice.tile_tokens, blocked=choice.blocked, warps=choice.num_warps,
+    )

@@ -72,8 +72,7 @@ took 53.65 µs including merge. Non-split PageTurn took 208.12 µs, explicit
 FP32 materialization followed by dense attention took 131.41 µs, and
 preplanned FlashInfer BF16 took 22.85 µs. Rotating 16 copies raised
 FlashInfer to 35.16 µs while PageTurn measured 53.43 µs. The active
-rotating payloads were 128.00 and 67.48 MiB respectively on a GPU with
-32 MiB of L2. Both workloads exceed twice L2 capacity. Reuse within a
+rotating payloads were 128.00 and 67.48 MiB respectively on ENV-01. Both workloads exceed twice L2 capacity. Reuse within a
 launch or between variants can still occur.
 
 The [full model matrix](../artifacts/evidence/bench-decode) places those

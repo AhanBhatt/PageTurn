@@ -1,8 +1,8 @@
 # Cache and attention numerics
 
 PageTurn stores post-RoPE keys and unrotated values. A page contains 64
-tokens for each of the two KV heads. Each consecutive group of six query
-heads reads the same KV head. Position IDs come from committed request
+tokens per KV head. Each group of query heads reads the same KV head.
+The ratio is six for Qwen and three for SmolLM2. Position IDs come from committed request
 lengths before append.
 
 ## Packing
@@ -22,12 +22,21 @@ random BF16 pages, signed ties, zero groups, and tiny values.
 
 ## Decode and splitting
 
-Each Triton program reads one request and one query head. In the mixed
+In the per-query schedule a program reads one request and one query head. In the mixed
 path it expands each INT8 tile in registers by multiplying the codes and
 stored scales in FP32. It reads the live BF16 tail directly and converts
 each loaded value to FP32. Query-key products, token reductions, the
 softmax maximum and normalizer, and the weighted-value numerator all
 use FP32. The program casts the final normalized output to BF16.
+
+The grouped schedule reuses a tile across query heads. For the key product
+the scale multiplies the query per channel. For the value product it
+multiplies the probability per token. In both products the kernel splits
+the scaled FP32 operand into three BF16 pieces, computes dot products with
+the exactly representable codes or tail and accumulates into FP32. This
+changes the reduction order. It does not change the stored quantization
+or the acceptance tolerances. The independent reference still expands
+the codes in FP32.
 
 The online softmax combines a tile with the running state by rescaling
 both to their larger maximum. The slot has a nonempty history by the
@@ -48,9 +57,9 @@ The diagnostic FP32 oracle gathers and dequantizes the stored history
 before computing dense FP32 attention. Its result isolates kernel
 arithmetic from the quality effects of encoding BF16 pages as INT8.
 
-## GPU verification
+## Archived v1.0 GPU verification
 
-On the RTX 5070 Laptop GPU, PyTorch 2.11.0+cu130 and Triton 3.6.0 passed
+On [ENV-01](../README.md#benchmark-environment), the original release passed
 37 kernel tests, including all documented boundary and long-context
 lengths through 32,768, held-out seeds 101, 2027, and 9001, ragged
 batches, requested split counts 2/4/8/16, and 100 allocation/release

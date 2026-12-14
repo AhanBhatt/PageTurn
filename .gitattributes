@@ -7,3 +7,4 @@ docs/build_spec.md -text
 *.nsys-rep binary
 *.sqlite binary
 *.stats.csv -text
+artifacts/v1.1/** -text

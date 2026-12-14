@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 546" width="1400" height="546" role="img" aria-labelledby="title desc">
+  <title id="title">One decode step</title>
+  <desc id="desc">The model adapter appends each layer’s key and value to a BF16 tail. Paged attention reads that tail and older sealed pages directly. Only a full tail is sealed after attention. Scales are FP32 per key channel and per value token.</desc>
+  <defs>
+    <pattern id="paper" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0H0V26" stroke="#dce0df" stroke-width="1" fill="none"/>
+    </pattern>
+    <pattern id="tiles" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M20 0H0V20" fill="none" stroke="#fffef9" stroke-width="2"/>
+    </pattern>
+    <pattern id="empty" width="20" height="20" patternUnits="userSpaceOnUse">
+      <rect width="20" height="20" fill="#fcfbf4"/>
+      <path d="M20 0H0V20" fill="none" stroke="#92a5c7" stroke-width="1.5"/>
+    </pattern>
+    <g id="sealed">
+      <path fill="#183ea5" d="M-160 80 0 160V174L-160 94Z"/>
+      <path fill="#102e88" d="M160 80 0 160V174L160 94Z"/>
+      <g transform="matrix(1 .5 -1 .5 0 0)">
+        <rect width="160" height="160" fill="#2957d8"/>
+        <rect width="160" height="160" fill="url(#tiles)" opacity=".68"/>
+        <rect width="160" height="160" fill="none" stroke="#143aa2" stroke-width="1.4"/>
+      </g>
+    </g>
+    <g id="tail">
+      <path fill="#8daff0" d="M-160 80 0 160V174L-160 94Z"/>
+      <path fill="#587dc2" d="M160 80 0 160V174L160 94Z"/>
+      <g transform="matrix(1 .5 -1 .5 0 0)">
+        <rect width="160" height="160" fill="url(#empty)"/>
+        <path fill="#aac5ff" d="M0 0H160V80H100V100H0Z"/>
+        <rect width="20" height="20" x="100" y="80" fill="#eda225"/>
+        <path fill="url(#tiles)" d="M0 0H160V80H120V100H0Z"/>
+        <rect width="160" height="160" fill="none" stroke="#426abc" stroke-width="1.4"/>
+      </g>
+    </g>
+    <g id="full">
+      <path fill="#8daff0" d="M-160 80 0 160V174L-160 94Z"/>
+      <path fill="#587dc2" d="M160 80 0 160V174L160 94Z"/>
+      <g transform="matrix(1 .5 -1 .5 0 0)">
+        <rect width="160" height="160" fill="#aac5ff"/>
+        <rect width="20" height="20" x="140" y="140" fill="#eda225"/>
+        <rect width="160" height="160" fill="url(#tiles)"/>
+        <rect width="160" height="160" fill="none" stroke="#426abc" stroke-width="1.4"/>
+      </g>
+    </g>
+    <path id="cross" d="M-7 0H7M0 -7V7" stroke="#979e9e" stroke-width="1.3"/>
+    <g id="arrow" fill="none" stroke="#204dcd" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M0 0H88M78 -8 88 0 78 8"/>
+    </g>
+  </defs>
+  <rect width="1400" height="546" fill="#f8f6ef"/>
+  <g font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" fill="#202734">
+    <g font-family="Georgia,Noto Serif,DejaVu Serif,serif" font-size="42" letter-spacing="-1.5">
+      <text x="66" y="79">One decode step</text>
+    </g>
+    <text x="1334" y="75" font-size="20" text-anchor="end" fill="#505b6d">64 tokens per logical page</text>
+    <rect x="0" y="112" width="1400" height="248" fill="url(#paper)"/>
+    <path d="M0 112H1400M0 360H1400" stroke="#d1d5ce"/>
+    <g transform="translate(250 135) scale(.93)">
+      <use href="#full" y="32"/>
+      <path d="M0 79V169M-8 158 0 169 8 158" fill="none" stroke="#a75b00" stroke-width="2.6"/>
+      <path d="M-20 69 0 59 20 69 0 79Z" fill="#eda225" stroke="#a75b00"/>
+    </g>
+    <use href="#arrow" x="424" y="232"/>
+    <g transform="translate(700 128) scale(.82)">
+      <use href="#sealed" y="87"/>
+      <use href="#sealed" y="53"/>
+      <use href="#full"/>
+      <g stroke="#1f4cb9" stroke-width="2.5" fill="none">
+        <path d="M-190 146V80H-161M-190 146H-161M-190 126H-161"/>
+      </g>
+      <circle cx="-190" cy="126" r="5" fill="#1f4cb9"/>
+    </g>
+    <use href="#arrow" x="875" y="232"/>
+    <g transform="translate(1150 139) scale(.9)">
+      <use href="#sealed" y="44"/>
+      <path d="M-160 124 0 44 160 124 0 204Z" fill="none" stroke="#d68812" stroke-width="3"/>
+      <g transform="translate(15 -4)">
+        <rect x="-72" y="0" width="144" height="29" fill="#ffe5b3" stroke="#d68812" rx="3"/>
+        <text x="0" y="21" font-size="18" text-anchor="middle" fill="#784500">FP32 scales</text>
+      </g>
+    </g>
+    <g font-size="27" font-weight="600" letter-spacing="-.6">
+      <text x="66" y="416"><tspan fill="#204dcd">01</tspan><tspan dx="17">Append</tspan></text>
+      <text x="516" y="416"><tspan fill="#204dcd">02</tspan><tspan dx="17">Attend</tspan></text>
+      <text x="966" y="416"><tspan fill="#204dcd">03</tspan><tspan dx="17">Seal if full</tspan></text>
+    </g>
+    <g font-size="20" fill="#475365" letter-spacing="-.3">
+      <text x="66" y="460">Write this layer’s key and value</text>
+      <text x="66" y="491">to the mutable BF16 tail.</text>
+      <text x="516" y="460">Read the tail and INT8 pages directly.</text>
+      <text x="516" y="491">Merge partial results if split.</text>
+      <text x="966" y="460">Quantize keys per channel and</text>
+      <text x="966" y="491">values per token within each head.</text>
+    </g>
+  </g>
+  <g>
+    <use href="#cross" x="26" y="26"/><use href="#cross" x="1374" y="26"/>
+    <use href="#cross" x="26" y="520"/><use href="#cross" x="1374" y="520"/>
+  </g>
+</svg>

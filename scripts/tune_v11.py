@@ -289,6 +289,7 @@ def freeze(root, dest):
         })
     profile = {
         "schema": 2, "profile_key": identity, "choices": choices,
+        "environment": json.loads((root / "method.json").read_text())["environment"],
         "selection_sha256": hashlib.sha256((root / "fusion.jsonl").read_bytes()).hexdigest(),
         "length_policy": "First measured ceiling within a batch and geometry. SM-aware fallback elsewhere.",
     }

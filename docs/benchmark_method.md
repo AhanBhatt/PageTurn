@@ -1,22 +1,20 @@
 # Benchmark method
 
-Use the pinned WSL environment and prepared assets from the project checkout.
+Use the pinned [ENV-01](../README.md#benchmark-environment) environment and prepared assets from the project checkout.
 Run GPU experiments sequentially. The run manifests record the project
 revision, environment, input hashes, and resolved settings. The CSV files
 summarize per-case measurements, and the JSONL files hold individual timing
 rounds, functional results, and failures.
 
+## Paired v1.1 measurements
+
+The [frozen protocol](v11_protocol.md) defines the primary result. A case comprises a full trajectory. The v1.0 kernel suite had individual 6,145 and 12,289 fixtures. No v1.1 calibration used the held-out trajectories. Each full cache and model workload includes 64 positions, starting with the prompt's last token, finishing on a seal. Times use the synchronized wall duration of the entire loop divided by 64. CUDA event durations can include host launch gaps and are secondary. The cache input generator reuses a request's synthetic prefix across layers but allocates independent stores for every layer and generates fresh BF16 query, key and value inputs at each step. It skips only the unused prefill attention output. The warmup checks finiteness and records planning and fallback details, outside measured rounds.
+
+The model trajectories sample offsets deterministically from WikiText validation. SmolLM2 re-encodes the decoded validation text with its own tokenizer. For each trajectory the runner prefills P − 1 tokens, feeds the prompt's final token and then feeds 63 known continuation IDs. Each of the 64 predictions includes an argmax transfer to the host. No text decoding or UI work is timed. A prediction hash can differ between precisions, while the validation trace hash must match. The final prediction need not occupy cache storage. This lets the last submitted position reach the model limit.
+
 ## Isolated kernel tests
 
-The development search uses seed 17, batch sizes 1, 2, 4, and 8, and
-visible lengths of 512, 2,048, 8,192, and 16,384 tokens. It tries 4 and 8
-warps, 32- and 64-token subtiles, and 1, 2, 4, 8, and 16 splits. Each
-configuration first checks its output against the same-cache FP32 oracle.
-The lowest development median for each batch and context becomes an
-upper-bucket choice in the dispatch file. Run metadata exposes a validated
-non-split fallback for unmatched shapes or hardware and software tuples.
-FlashInfer's tensor-core and CUDA-core modes share the same BF16 input and
-geometry during the search. The search records their resolved algorithms.
+See the [kernel experiments](kernel_tuning_v11.md) for calibration. The separate v1.0 search and its frozen profile remain archived. The isolated matrix uses preplanned FlashInfer BF16 tensor cores, a different boundary from the paired complete-step measurements.
 
 Release timings use independent seeds 101, 2027, and 9001. The configured
 cases cover batch sizes 1, 2, 4, 8, and 16, regular and irregular lengths,

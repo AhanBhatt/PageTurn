@@ -20,8 +20,8 @@ python -m pip install --no-build-isolation --no-deps -e .
 git submodule update --init third_party/RULER
 python -m nltk.downloader punkt punkt_tab
 flashinfer download-kernels --mode minimal
-mkdir -p artifacts/environment
+mkdir -p artifacts/results/environment
 python scripts/check_environment.py
-python -m pip inspect > artifacts/environment/pip-inspect.json
-flashinfer show-config > artifacts/environment/flashinfer-config.txt
+python -m pip inspect > artifacts/results/environment/pip-inspect.json
+flashinfer show-config > artifacts/results/environment/flashinfer-config.txt
 printf 'Environment ready. Activate with source %s/bin/activate\n' "$venv"

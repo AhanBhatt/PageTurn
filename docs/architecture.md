@@ -1,105 +1,41 @@
-# PageTurn architecture
+# Cache architecture
 
-The Qwen2 runner reuses the pinned Qwen2.5-1.5B-Instruct BF16 model for
-every backend. Embeddings, rotary frequencies, Q/K/V/O projections,
-RMSNorm, the MLP, and the tied language-model head all come from the same
-loaded model. The attention backend owns cache storage and attention
-execution. One worker owns the cache and submits operations on one CUDA
-stream.
+![PageTurn data flow](media/architecture.svg)
 
-```mermaid
-flowchart LR
-    A[Prompt tokens before the final token] --> B[Causal BF16 prefill]
-    B --> C[Build per-layer paged cache]
-    D[Final prompt token] --> E[Single-token Qwen2 decode]
-    C --> E
-    E --> F[Append rotated K and unrotated V]
-    F --> G[Read sealed INT8 pages and the BF16 tail]
-    G --> H[Seal a full tail after attention]
-    H --> I[Publish committed lengths after all layers]
-    I --> J[Predict the first continuation token]
-```
+A decoder layer projects a token into a query, key and value. The query is needed once. The key and value may be read by every later query in that sequence. At decode time, cache traffic therefore grows with the visible prefix. The design trades work on the GPU for fewer bytes per history read and more requests per cache budget.
 
-## Mixed cache layout
+## Runtime boundary
 
-A physical page ID addresses the same logical interval in every layer.
-Keys contain post-RoPE vectors, values contain the original projection,
-and absolute positions come from the request's committed length. Each
-group of six query heads attends to one of the two stored KV heads.
+A [checkpoint adapter](compatibility.md) validates the local configuration, instantiates the family's rotary transformation and supplies an immutable geometry. The runner keeps embeddings, weights, normalization, projections and the language-model head on the same device in BF16. Each attention backend owns the cache, prefill storage, planning and decode operations. The allocator and Triton kernels operate on dimensions, lengths and page IDs without consulting a model identifier.
 
-| Tensor | Shape | Storage |
+One engine owns one stream. Each request has a slot, a reserved list of physical page IDs and a committed length. Admission covers the worst case for the requested token limit. The compressed allocator reserves a page only for each possible complete group of 64. FlashInfer reserves the final partial page too. A request can release its IDs at an iteration boundary. Reuse is ordered after earlier operations on the owning stream. Submission from another stream is rejected.
+
+## Representation
+
+Let L be layers, H be KV heads, D be channels per head, N be physical pages and S be request slots. A physical ID describes the same 64-token interval across all L layers. Channel elements are contiguous.
+
+| Storage | Dimensions | Type |
 | --- | --- | --- |
-| Sealed K and V | Each [28, physical pages, 2, 64, 128] | INT8 |
-| K scales | [28, physical pages, 2, 128] | FP32 |
-| V scales | [28, physical pages, 2, 64] | FP32 |
-| Mutable K and V | Each [28, 8, 2, 64, 128] | BF16 |
-| Logical page table | [8, 512] | INT32 |
-| Committed counts | Three vectors of length 8 | INT32 |
-| Launch metadata | Four vectors of length 8 and the active count | INT32 |
+| K and V, separate arrays | L × N × H × 64 × D | signed INT8 |
+| Key scales | L × N × H × D | FP32 |
+| Value scales | L × N × H × 64 | FP32 |
+| K and V tails | L × S × H × 64 × D | BF16 |
+| Logical page table | S × floor(context / 64) | INT32 |
+| Counts and launch vectors | 7S + 1 | INT32 |
 
-Channel values are contiguous. A sealed physical page costs 960,512
-bytes across 28 layers, including both scales. The same page in the
-FlashInfer BF16 arena costs 1,835,008 bytes. Eight allocated BF16 tails
-cost 14 MiB in the mixed pool. The PageTurn metadata costs 16,612 bytes
-at the default geometry. The configured cache budget covers all three
-allocations. Split-attention scratch and temporary prefill indices are
-reported as workspace.
+For each complete page the compressed data and scales cost L × H × (128D + 4(D + 64)) bytes. The BF16 equivalent costs 256LHD bytes. At D=128 this gives 52.34% of the BF16 payload. At D=64 the scale fraction is larger and the ratio is 53.125%. These percentages exclude slots, tables and unused capacity. Reserving S mutable tails adds 256SLHD bytes, which can outweigh the savings for short requests. The cache budget covers the full pool, tails and metadata. Scratch for partial reductions, prefill temporaries and FlashInfer's workspaces are separate. Weights and activation memory are separate again.
 
-## Ownership and transitions
+## One request through the system
 
-Admission reserves enough physical IDs to cover the requested prompt and
-output limit. The allocator keeps these IDs exclusive to the request.
-The GPU page table exposes only committed pages. Check the request slot,
-page capacity, and total sequence limit before starting model work.
+1. **Prefill.** Process the first P − 1 tokens with causal BF16 attention. Store post-RoPE keys and unrotated values. Quantize complete pages and keep any remainder in the slot's tail. Publish the prefix once every layer has written it. A one-token prompt has an empty prefix.
+2. **First prediction.** Feed token P through the ordinary single-token path at absolute position P − 1. Its logits predict continuation token one. Synthetic and teacher-forced tests obey the same rule. The last predicted token does not need to enter the cache.
+3. **Append.** Snapshot positions and page metadata in active request order. Append one K/V row per layer to the relevant tail. In a fused schedule a single writer stores each row and consumers use the projected input directly to avoid a read-after-write race between blocks.
+4. **Attend.** Query the committed pages and valid BF16 rows including the new row. A per-query schedule processes heads independently. A grouped schedule loads K/V once for the queries sharing a KV head. The latter spends more registers and arithmetic. Long histories may be partitioned into splits. Their FP32 maxima, normalizers and weighted sums are rescaled to a common maximum before final division.
+5. **Seal.** Only after that layer has attended to all 64 BF16 rows may a separate kernel quantize the full tail into a reserved physical page. A stream boundary between kernels orders all readers before packing. A seal inside an arbitrary attention block would need a guarantee that all other readers have completed.
+6. **Commit.** Publish new lengths and any sealed page IDs after every layer finishes. Abort discards the pending iteration. Committed metadata keeps speculative rows and unpublished pages invisible. Each active sequence advances by one even when lengths differ. Completion or cancellation returns the request's slot and pages.
 
-At every decode iteration, snapshot the committed positions before layer
-zero. Each layer appends at the old tail offset, attends to the complete
-BF16 tail including the new entry, and packs the tail if its length
-reaches 64. The CPU then submits metadata publication in the same stream
-after all layers. Committed lengths always satisfy
-`length = 64 * sealed_pages + tail_length`, with a committed tail length
-between 0 and 63.
+See [numerical rules](numerics.md) and [schedule selection](kernel_tuning_v11.md) for the precision contract and the dispatch experiments.
 
-The old tail prefix remains valid until a decode iteration commits. If
-an iteration aborts, any writes beyond that prefix and into an
-unpublished page remain outside the committed history. Cancellation and
-normal completion release the exclusive pages at an iteration boundary.
-The same stream orders later reuse after preceding writes and reads.
-Page-table entries and committed lengths are cleared on release. A
-retained pool can still reserve the same backing allocation when its
-live byte count reaches zero.
+## FlashInfer controls
 
-GPU metadata updates read from fresh pinned copies of host staging
-data. The allocator for pinned buffers tracks the asynchronous copy
-before recycling that memory.
-
-## Qwen2 prefill and replay
-
-Sequential prefill processes each prompt through the token immediately
-before the final prompt token. Each layer computes causal BF16 attention
-and builds the selected cache representation while its dense K/V
-projections are live. Prefill chunks the position-independent MLP into
-1,024-token pieces. The logits projection runs only for a decoded token.
-
-Decode processes the final prompt token through the same one-token path
-used by subsequent continuations. The resulting logits predict the
-first continuation token. A sampled or teacher-forced token enters the
-cache when it becomes the next input. A one-token prompt begins directly
-with decode. The BF16, FP8, and PageTurn runners use this same split.
-
-## Baseline storage
-
-FlashInfer BF16 keeps every token in a unified HND page arena with
-in-place writes to the current page. Each plan uses the logical page IDs
-and valid final-page lengths once per iteration across all 28 layers.
-The baseline uses post-RoPE keys and runs with FlashInfer position
-encoding set to `NONE`. Its workspace is reported alongside cache
-storage.
-
-The optional FlashInfer FP8 baseline uses the same unified arena with
-E4M3FN K/V, the FA2 tensor-core path, and independent model-wide scales
-of 0.25 for keys and 0.0625 for values. Cache writes divide by the
-corresponding scale and clip to the finite E4M3FN range before rounding.
-FlashInfer applies the scales during attention. A physical FP8 page
-costs 917,504 bytes across the model layers. FP8 has its own quality and
-memory comparison.
+The BF16 control stores uncompressed K/V in HND page arrays. Appends land directly in the last physical page. The same plan serves every layer. When FA2 uses the same request ordering and page mapping, it can reuse that plan across steps with refreshed device last-page lengths. A page transition, a change in the active set or a release invalidates reuse. The benchmark counts plan preparation and any updates. The optional E4M3FN path uses separate fixed model-wide key and value scales and the same projection weights. Its accuracy has to be measured separately.

@@ -8,6 +8,7 @@ usage() {
 Usage: bash scripts/reproduce_release.sh [options]
 
 Run the full release workflow sequentially on the target GPU.
+  --v11              Require a clean checkout, both models, paired matrix, FP8 and frozen profiles.
   --reuse-env        Check the existing WSL virtualenv instead of bootstrapping it.
   --include-fp8      Run the optional validated FP8 comparison in both quality suites.
   --preserve-dispatch Reuse the bundled tuning evidence and frozen dispatch.
@@ -26,6 +27,7 @@ EOF
 }
 
 dry_run=false
+v11=false
 reuse_env=false
 include_fp8=false
 preserve_dispatch=false
@@ -37,6 +39,7 @@ skip_video=false
 while (( $# )); do
     case "$1" in
         --dry-run) dry_run=true ;;
+        --v11) v11=true ;;
         --reuse-env) reuse_env=true ;;
         --include-fp8) include_fp8=true ;;
         --preserve-dispatch) preserve_dispatch=true ;;
@@ -50,16 +53,20 @@ while (( $# )); do
     esac
     shift
 done
+if "$v11"; then
+    include_fp8=true
+    preserve_dispatch=true
+    if "$publish_report"; then
+        echo "The combined report is generated separately for v1.1." >&2
+        exit 2
+    fi
+fi
 
 attempt="assets/reproduction-$(date -u +%Y%m%dT%H%M%S.%NZ)"
 logs="$attempt/reproduction-logs"
 steps="$attempt/reproduction-steps.tsv"
-changes=(
-    artifacts/environment/doctor.json
-    artifacts/examples/page_boundary.json
-    artifacts/examples/long_context.json
-)
-if ! "$reuse_env"; then changes+=(artifacts/environment/flashinfer-config.txt); fi
+changes=(artifacts/v1.1/examples/page_boundary.json artifacts/v1.1/examples/long_context.json)
+if "$v11"; then changes+=(artifacts/v1.1/summary.json); fi
 if ! "$preserve_dispatch"; then changes+=(configs/dispatch.json); fi
 if "$publish_report"; then changes+=(docs/technical_report.md); fi
 
@@ -67,6 +74,10 @@ printf 'New CLI runs go under artifacts/results. This attempt indexes its runs i
 printf 'The workflow may refresh these tracked outputs.\n'
 printf '  %s\n' "${changes[@]}"
 if ! "$dry_run"; then
+    if "$v11" && [[ -n "$(git status --porcelain --untracked-files=normal)" ]]; then
+        echo "Reproduce v1.1 from a clean checkout. Preserve pending edits first." >&2
+        exit 2
+    fi
     if ! git diff --quiet -- "${changes[@]}" || ! git diff --cached --quiet -- "${changes[@]}"; then
         printf 'Local edits in a tracked output would be overwritten. Preserve them before reproducing.\n' >&2
         exit 2
@@ -79,6 +90,8 @@ if ! "$dry_run"; then
     done
     mkdir -p -- "$logs" "$attempt/environment"
     printf 'step\tstatus\texit_code\n' > "$steps"
+    git rev-parse HEAD > "$attempt/commit.txt"
+    git status --porcelain > "$attempt/initial-status.txt"
 fi
 
 failures=0
@@ -173,6 +186,9 @@ if "$reuse_env"; then
 fi
 
 gate assets pageturn assets download
+if "$v11"; then
+    gate assets-smollm2 pageturn assets download --model smollm2 --model-only
+fi
 gate doctor pageturn doctor
 gate development-data pageturn data prepare --suite development
 gate release-data pageturn data prepare --suite release
@@ -202,6 +218,15 @@ PY
 collect cuda-sanitizer bash scripts/check_cuda_sanitizer.sh "$attempt/environment"
 collect mixed-generation pageturn generate --backend pageturn-int8 \
     --prompt "Explain why a GPU cache needs a page table." --max-new-tokens 128
+if "$v11"; then
+    collect smollm2-generation pageturn generate --model smollm2 --backend pageturn-int8 \
+        --prompt "Explain why a GPU cache needs a page table." --max-new-tokens 128
+    gate check-v11-profile python scripts/check_dispatch_v11.py
+    collect profile-eager python scripts/compare_v11.py --profile-only --output "$attempt/comparison"
+    collect comparison python scripts/compare_v11.py --output "$attempt/comparison"
+    collect paired-statistics python -m pageturn.comparison "$attempt/comparison" "$attempt/summary.json"
+    collect graphs python scripts/graph_v11.py --environment ENV-01 --output "$attempt/graphs.json"
+fi
 
 if "$preserve_dispatch"; then
     gate bundled-tuning python - <<'PY'
@@ -254,6 +279,10 @@ else
     collect kernel-resources python scripts/kernel_resources.py --output "$attempt/profiles/release/kernel-resources.json"
 fi
 
+if "$v11" && { "$dry_run" || step_passed paired-statistics; }; then
+    gate stage-results cp "$attempt/summary.json" artifacts/v1.1/summary.json
+    collect stage-tables python scripts/archive_v11.py "$attempt" --stage-ui
+fi
 collect demo-traces python -m pageturn.demo.trace
 collect worker-check python scripts/check_live_demo.py --output "$attempt/live-worker.json"
 report_output="$attempt/technical_report.md"
@@ -262,6 +291,10 @@ collect report pageturn report --results "$attempt" --output "$report_output"
 
 if "$skip_video"; then
     omit video
+elif "$v11"; then
+    atlas_path="${PAGETURN_ATLAS_PATH:-$HOME/.cache/pageturn-demo/playwright-1.55.0}"
+    collect browser-check env PYTHONPATH="${PYTHONPATH:-}:$atlas_path" python scripts/capture_atlas.py --check
+    collect video env PYTHONPATH="${PYTHONPATH:-}:$atlas_path" python scripts/capture_atlas.py --render
 elif "$dry_run" || { step_passed demo-traces && step_passed capacity && step_passed report; }; then
     collect video python scripts/render_demo.py --results "$attempt" --evidence "$attempt" \
         --output "$attempt/PageTurn-v1-demo.mp4"
