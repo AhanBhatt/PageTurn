@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from pageturn.report import _select, build_report
+from pageturn.report import _select, _telemetry, build_report
 
 
 def test_partial_report_records_sources(tmp_path):
@@ -54,3 +54,34 @@ def test_report_rejects_incomplete_or_unrelated_runs(tmp_path):
             assert _select(tmp_path, category)[0] == folder
     with pytest.raises(ValueError, match="No completed"):
         build_report(tmp_path / "absent", tmp_path, tmp_path / "empty.md")
+
+
+def test_capacity_telemetry_attributes_samples_to_timed_backend(tmp_path):
+    def sample(second, memory):
+        return {
+            "event": "sample",
+            "sampled_at_utc": f"2026-12-13T00:00:{second:02d}+00:00",
+            "memory_used_mib": memory,
+        }
+
+    (tmp_path / "device-telemetry.jsonl").write_text(
+        "\n".join(json.dumps(sample(i, size)) for i, size in enumerate((24, 18, 11, 17, 14, 32)))
+    )
+    (tmp_path / "raw.jsonl").write_text(
+        "\n".join([
+            json.dumps({
+                "backend": "flashinfer-bf16",
+                "measured_from_utc": sample(1, 0)["sampled_at_utc"],
+                "measured_until_utc": sample(2, 0)["sampled_at_utc"],
+            }),
+            json.dumps({
+                "backend": "pageturn-int8",
+                "measured_from_utc": sample(3, 0)["sampled_at_utc"],
+                "measured_until_utc": sample(4, 0)["sampled_at_utc"],
+            }),
+        ])
+    )
+    table = _telemetry({"bench-capacity": (tmp_path, {})})[-1]
+    assert "| bench-capacity | 6 | 32.0 |" in table
+    assert "| bench-capacity / flashinfer-bf16 | 2 | 18.0 |" in table
+    assert "| bench-capacity / pageturn-int8 | 2 | 17.0 |" in table
