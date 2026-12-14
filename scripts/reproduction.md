@@ -1,0 +1,112 @@
+# Reproduce the PageTurn release
+
+Run these commands from the PageTurn checkout under WSL2. The original
+hardware run used `/mnt/d/Projects/PageTurn`, an RTX 5070 Laptop GPU, and
+the Python and CUDA pins in the repository. The [build specification](../docs/build_spec.md)
+lists the host and toolkit prerequisites. For timings, use AC power and
+avoid simultaneous GPU workloads.
+
+```bash
+bash scripts/reproduce_release.sh --dry-run
+bash scripts/reproduce_release.sh --reuse-env --preserve-dispatch
+```
+
+Omit `--reuse-env` to install and check the pinned WSL environment with
+`scripts/bootstrap.sh`. WSL prerequisites such as Python 3.12, CUDA,
+and the host driver must already be available. Omit
+`--preserve-dispatch` to remeasure FlashInfer modes and PageTurn tuning
+and write a fresh dispatch. Preserving dispatch verifies and includes
+the committed [tuning run](../artifacts/evidence/tune/run.json) alongside
+the fresh release measurements. It uses the original measured dispatch
+choices and leaves `configs/dispatch.json` untouched. The run manifest
+still records the hardware and software of each new measurement.
+
+The full script downloads the pinned assets, runs the model and kernel
+doctor, prepares both data suites, runs CPU and GPU tests, records the
+model logit comparisons, invokes Compute Sanitizer, and
+generates text through the compressed cache. It then runs the full
+kernel and model benchmarks, the 512 MiB admission comparison, and
+both paired quality evaluations. It collects profiling data, records
+the two viewer presets, builds a Markdown report, renders the video,
+and runs the CPU-only result verifier. Every GPU command runs
+sequentially.
+
+Use `--include-fp8` for the separately labeled FlashInfer FP8 quality
+path. Doctor records its own optional FP8 check in either case.
+`--skip-profiling` and `--skip-video` produce a partial attempt and a
+nonzero exit status. Nsight Systems and Nsight Compute are supplied by
+the host's tools. If they are missing, a capture fails, or the driver
+denies access to performance counters under WSL, the profile records
+and verifier identify the missing evidence. The other release stages
+can still produce usable results. The video renderer requires the
+tools documented by `python scripts/render_demo.py --help`.
+
+## Evidence and status
+
+Raw CLI runs in `artifacts/results` have their own timestamped
+directories. The script prints a separate, ignored
+`assets/reproduction-<UTC>` directory. It links the CLI runs created
+by that attempt, preserves per-step logs and a
+`reproduction-steps.tsv` ledger, and holds sanitizer logs, profile
+files, the technical report, and the video. The only historical
+benchmark records included by the index are the tuning inputs
+explicitly selected by `--preserve-dispatch`. The Markdown report
+defaults to this attempt folder. Use `--publish-report` to replace
+`docs/technical_report.md` explicitly.
+
+The script prints the tracked outputs it may refresh. By default
+these include the full doctor report and the two viewer trace
+examples. Fresh bootstrapping also refreshes the FlashInfer
+configuration report, and fresh tuning replaces the frozen
+dispatch. The script protects local edits and untracked replacements
+at those paths. Run in a separate clean checkout to retain this checkout's original
+measured examples verbatim.
+
+Setup, asset, doctor, test, and tuning failures stop dependent work.
+Later failed stages leave their evidence and logs. The script always
+applies the original relative L2 limit of 0.01 and mean absolute logit
+error limit of 0.02 to all tested steps in both model controls. One
+pairs the explicit dense SDPA runner with native Hugging Face SDPA.
+The other pairs paged FlashInfer BF16 with original Hugging Face
+execution using the same FlashInfer math and an independent cache.
+The published controls agreed bitwise.
+
+The independent optimized FlashInfer versus native SDPA comparison
+uses the same prompt split and exceeded the original limits. Every
+attempt prints its measured status and records any failed thresholds
+in `model-logit-gates.json`. Pass `--strict-cross-kernel` to make this
+comparison an additional exit-status gate. The full-prompt comparison
+is also recorded as a diagnostic. The verifier checks evidence
+completeness and consistency. Measured performance and quality target
+misses appear in the evidence and report.
+[Model validation and raw comparisons](../docs/model_validation.md)
+
+The viewer is an interactive process outside the batch workflow.
+
+```bash
+source scripts/activate.sh
+pageturn demo --port 8000
+```
+
+## Propose a new asset lock
+
+An ordinary download uses the committed full revisions. To resolve
+explicit revisions for review, use the separate proposal tool in the
+activated environment.
+
+```bash
+python scripts/refresh_asset_lock.py \
+  --model-revision 989aa79 --dataset-revision b08601e \
+  --output /tmp/pageturn-assets-proposed.json
+git diff --no-index artifacts/assets.json /tmp/pageturn-assets-proposed.json
+```
+
+Each supplied Hugging Face revision resolves to its full immutable
+commit. Model file hashes come from the pinned checkpoint metadata
+and downloaded content. `--ruler-from-gitlink` uses the exact staged
+Git submodule commit and hashes the required files at that commit.
+Omitted assets keep their current revisions. The proposal is written
+to a new path and leaves the checked-in lock and local assets in
+place. A release with deliberately updated inputs needs a reviewed
+lock and newly prepared assets, measurements, and verification
+evidence.
