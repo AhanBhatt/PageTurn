@@ -121,6 +121,19 @@ Each BF16 cell cleared the 70% floor. The FP8 path scored 370 of 384,
 including six net additional misses at 16K multi-key retrieval. The
 audit reproduced all paired scores and intervals.
 
+## Paired decode
+
+`python scripts/sample_device.py --interval-ms 1000 -- pageturn bench decode --config configs/release.yaml`
+completed the full repeated matrix. All 26 backend/shape pairs passed warmup
+and five measured rounds. All 13 paired token traces fit without a memory
+exception. The [raw records](artifacts/evidence/bench-decode) include
+the first-prompt seal, three post-TTFT seals per request, plan cost and
+actual fallback steps. This run began at `47fed1d` with pending retrieval
+evidence in the working tree. The manifest includes implementation hashes.
+At batch 1 and 8K, PageTurn used 121.72 MiB of live cache versus 230.97 MiB,
+with a 19.36 ms median step versus 18.91 ms. The 16K regression was larger
+because 255 of 256 steps used non-split fallback.
+
 ## Limits and remaining v1 checks
 
 - One GPU, one stream, fixed requests, one model geometry. Cancellation is
@@ -139,5 +152,6 @@ audit reproduced all paired scores and intervals.
 - [x] Focused Compute Sanitizer memcheck and synccheck. All three selected boundary and ragged tests passed under both tools with zero errors.
 - [x] Held-out conditional likelihood and paired window intervals.
 - [x] RULER retrieval and paired intervals.
-- [ ] Full integrated and isolated timing matrices, ablations and profiling.
+- [x] Integrated timing matrix with measured memory, plans, seals and device samples.
+- [ ] Isolated timing matrix, ablations and profiling.
 - [ ] Final release report, reproduction script, demo video, clean release tag.

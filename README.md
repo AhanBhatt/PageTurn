@@ -2,7 +2,7 @@
 
 PageTurn is a single-GPU implementation of **paged attention over a mixed INT8 and BF16 KV cache** for Qwen2.5-1.5B-Instruct. It tests whether compressing completed pages can fit more concurrent requests on an 8 GB laptop GPU, and measures the cost in latency and model quality.
 
-A 512 MiB cache budget admitted **four requests with PageTurn and two with FlashInfer BF16** on an RTX 5070 Laptop GPU. Each request reserved 8,192 input tokens and 256 outputs. At these different batch sizes, the median step took 23.25 ms and 19.16 ms respectively. The result establishes a capacity benefit. Equal-batch timings are a separate experiment.
+A 512 MiB cache budget admitted **four requests with PageTurn and two with FlashInfer BF16** on an RTX 5070 Laptop GPU. Each request reserved 8,192 input tokens and 256 outputs. At these different batch sizes, the median step took 23.25 ms and 19.16 ms respectively. The result establishes a capacity benefit. At equal batch sizes, PageTurn was slower at every tested 8K shape.
 
 ![One decode step at the page boundary](docs/architecture.svg)
 
@@ -50,6 +50,22 @@ The environment and compiler caches live in WSL. The source of truth for this in
 | Aggregate output rate at admitted batch | 73.06/s | 104.94/s |
 
 The [32K functional run](artifacts/environment/model-maximum-length.json) used 32,512 prompt tokens and 256 output predictions on the same saved trace. PageTurn used its non-split fallback above 16,384 visible tokens. **Live KV shrank by 47.56%** at the last input. This fraction excludes weights, workspace, inactive pool storage and allocator retention. The [capacity records](artifacts/evidence/bench-capacity) cover one measured run per backend after warmup.
+
+### Same-token model performance
+
+All 13 workloads fit on the laptop GPU. [The full matrix](artifacts/evidence/bench-decode/summary.csv) contains 130 measured runs. Each backend predicts 256 outputs using the same token IDs. Step medians exclude TTFT. Output rates include TTFT and cleanup. Memory is in MiB.
+
+| Prompt | Batch | BF16 step | PT step | BF16 outputs/s | PT outputs/s | Live BF16 / PT | PT peak allocation change |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 512 | 1 | 19.16 ms | 18.84 ms | 51.98 | 52.45 | 20.97 / 11.80 | -4.4% |
+| 2,048 | 1 | 19.14 ms | 19.28 ms | 50.16 | 49.86 | 62.97 / 33.78 | -4.8% |
+| 8,192 | 1 | 18.91 ms | 19.36 ms | 44.45 | 44.01 | 230.97 / 121.72 | -6.8% |
+| 8,192 | 2 | 19.68 ms | 20.40 ms | 74.11 | 72.51 | 461.95 / 243.44 | -9.3% |
+| 8,192 | 4 | 20.21 ms | 21.72 ms | 116.30 | 111.43 | 923.89 / 486.88 | -13.6% |
+| 8,192 | 8 | 23.14 ms | 26.92 ms | 157.37 | 144.24 | 1,847.78 / 973.77 | -19.7% |
+| 16,384 | 1 | 19.02 ms | 29.11 ms | 36.22 | 26.85 | 454.97 / 238.97 | -8.9% |
+
+PageTurn improved aggregate throughput in two of the 13 cases. The differences in those two cases were under 1.3%. At batch 8 with 8,192 prompt tokens, peak PyTorch allocation fell 19.7% while median step time rose 16.3%. At 16,384 tokens the last prompt token used tuned split attention, then all 255 subsequent steps fell outside the tuning table. Median decode latency rose 53.0%. The results support a cache capacity tradeoff, with no general speedup claim.
 
 ### WikiText conditional continuation perplexity
 
