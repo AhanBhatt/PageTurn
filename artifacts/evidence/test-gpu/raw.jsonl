@@ -1,0 +1,1 @@
+{"command": ["/home/bhatt/.venvs/pageturn/bin/python", "-m", "pytest", "-q", "-s", "tests/gpu", "--junit-xml=artifacts/results/test/20261214T043331.589181Z/pytest.xml", "--basetemp=artifacts/results/test/20261214T043331.589181Z/pytest-work"], "exit_code": 0}

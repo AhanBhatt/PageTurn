@@ -1,0 +1,168 @@
+..max_abs=1.4901161e-07 rel_l2=1.6642686e-07
+.max_abs=0 rel_l2=0
+max_abs=0 rel_l2=0
+.max_abs=0 rel_l2=0
+max_abs=0 rel_l2=0
+.max_abs=0 rel_l2=0
+max_abs=0 rel_l2=0
+.max_abs=3.5762787e-07 rel_l2=8.0153917e-08
+max_abs=0.00012207031 rel_l2=3.8957837e-06
+.max_abs=2.3841858e-07 rel_l2=8.0800618e-08
+max_abs=0 rel_l2=0
+.max_abs=2.3841858e-07 rel_l2=8.3357122e-08
+max_abs=0 rel_l2=0
+.max_abs=2.9802322e-07 rel_l2=2.063508e-07
+max_abs=2.9802322e-08 rel_l2=2.2610256e-09
+.max_abs=2.0861626e-07 rel_l2=1.7741147e-07
+max_abs=1.5258789e-05 rel_l2=1.1875522e-06
+.max_abs=2.682209e-07 rel_l2=2.0374121e-07
+max_abs=0 rel_l2=0
+.max_abs=3.5762787e-07 rel_l2=7.5322184e-08
+max_abs=6.1035156e-05 rel_l2=1.1761243e-06
+.max_abs=3.5762787e-07 rel_l2=7.4418885e-08
+max_abs=1.9073486e-06 rel_l2=3.6830759e-08
+.max_abs=3.5762787e-07 rel_l2=8.0599243e-08
+max_abs=0.001953125 rel_l2=3.7079302e-05
+.max_abs=1.0430813e-07 rel_l2=2.0636263e-07
+max_abs=3.0517578e-05 rel_l2=5.3386375e-06
+.max_abs=2.0861626e-07 rel_l2=2.214432e-07
+max_abs=0 rel_l2=0
+.max_abs=1.4901161e-07 rel_l2=2.1036844e-07
+max_abs=7.6293945e-06 rel_l2=1.2594194e-06
+.max_abs=3.7252903e-08 rel_l2=3.7412127e-07
+max_abs=3.8146973e-06 rel_l2=3.1237366e-06
+.max_abs=3.7252903e-08 rel_l2=3.7614845e-07
+max_abs=7.4505806e-09 rel_l2=5.6106528e-09
+.max_abs=4.0978193e-08 rel_l2=3.8304981e-07
+max_abs=6.1035156e-05 rel_l2=4.4831257e-05
+.max_abs=3.5390258e-08 rel_l2=5.4042857e-07
+max_abs=9.5367432e-07 rel_l2=1.8800527e-06
+.max_abs=2.9802322e-08 rel_l2=5.5824296e-07
+max_abs=3.8146973e-06 rel_l2=7.4659201e-06
+.max_abs=3.259629e-08 rel_l2=6.0515623e-07
+max_abs=5.9604645e-08 rel_l2=1.1699267e-07
+.max_abs=2.2351742e-08 rel_l2=7.9802787e-09
+max_abs=0 rel_l2=0
+.max_abs=0 rel_l2=0
+max_abs=0 rel_l2=0
+.max_abs=1.8358231e-05 rel_l2=2.1229781e-08
+max_abs=0.0009765625 rel_l2=1.9512123e-07
+.max_abs=1.7881393e-07 rel_l2=1.6112897e-07
+max_abs=1.4901161e-07 rel_l2=1.8966833e-07
+..max_abs=5.364418e-07 rel_l2=8.3079811e-08
+max_abs=4.7683716e-07 rel_l2=1.3151027e-08
+.max_abs=5.364418e-07 rel_l2=8.2640135e-08
+max_abs=4.7683716e-07 rel_l2=1.3151027e-08
+.max_abs=5.364418e-07 rel_l2=8.2838923e-08
+max_abs=7.6293945e-06 rel_l2=1.8413675e-07
+.max_abs=5.364418e-07 rel_l2=8.2782833e-08
+max_abs=0.00024414062 rel_l2=5.8802125e-06
+.max_abs=4.7683716e-07 rel_l2=7.7544634e-08
+max_abs=4.7683716e-07 rel_l2=1.3460506e-08
+.max_abs=4.7683716e-07 rel_l2=7.7353839e-08
+max_abs=4.7683716e-07 rel_l2=1.3460506e-08
+.max_abs=4.7683716e-07 rel_l2=7.722835e-08
+max_abs=4.7683716e-07 rel_l2=1.3460506e-08
+.max_abs=4.7683716e-07 rel_l2=7.7115281e-08
+max_abs=4.7683716e-07 rel_l2=1.3460506e-08
+.max_abs=2.3841858e-07 rel_l2=6.5777797e-08
+max_abs=6.1035156e-05 rel_l2=1.5874317e-06
+..Dense SDPA runner vs original SDPA: {'relative_l2': 0.0, 'mean_abs': 0.0, 'max_abs': 0.0}
+.FlashInfer vs original Qwen with equivalent attention: {'relative_l2': 0.0, 'mean_abs': 0.0, 'max_abs': 0.0}
+..Full BF16 tail vs identical cached input in FP32 oracle: {'relative_l2': 1.3491832760337275e-05, 'mean_abs': 1.5894572413799324e-07, 'max_abs': 0.000244140625}
+..Model verification evidence: /mnt/d/Projects/PageTurn/artifacts/results/test/20261214T043331.589181Z/pytest-work/test_full_teacher_forced_model0/model_integration.json; {"same_attention_worst": {"relative_l2": 0.0, "mean_abs": 0.0, "max_abs": 0.0}, "native_sdpa_same_split_worst": {"relative_l2": 0.040197450667619705, "mean_abs": 0.12569846212863922, "max_abs": 0.5625}, "native_sdpa_full_prompt_worst": {"relative_l2": 0.03030758909881115, "mean_abs": 0.08837493509054184, "max_abs": 0.3125}}
+..Maximum-length verification evidence: /mnt/d/Projects/PageTurn/artifacts/results/test/20261214T043331.589181Z/pytest-work/test_maximum_length_fixed_trac0/model_maximum_length.json; cache reduction 47.56%
+.Dense native SDPA teacher-forced evidence: /mnt/d/Projects/PageTurn/artifacts/results/test/20261214T043331.589181Z/pytest-work/test_dense_native_sdpa_teacher0/model_dense_sdpa_integration.json; {"relative_l2": 0.0, "mean_abs": 0.0, "max_abs": 0.0}
+.Paged BF16 vs native SDPA evidence: /mnt/d/Projects/PageTurn/artifacts/results/test/20261214T043331.589181Z/pytest-work/test_native_sdpa_through_real_0/model_paged_sdpa_integration.json {"relative_l2": 0.0, "mean_abs": 0.0, "max_abs": 0.0}
+.
+=============================== warnings summary ===============================
+../../../../home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/blackwell/blockscaled_contiguous_gather_grouped_gemm_act_fusion.py:4156
+  /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/blackwell/blockscaled_contiguous_gather_grouped_gemm_act_fusion.py:4156: DSLDeprecationWarning: cutlass.utils.LayoutEnum is deprecated; use cutlass.tensor_utils.LayoutEnum instead. It will be removed in a future release.
+    c_layout: utils.LayoutEnum,
+
+../../../../home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/blackwell/moe_w4a16_kernel.py:2893
+  /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/blackwell/moe_w4a16_kernel.py:2893: DSLDeprecationWarning: cutlass.utils.LayoutEnum is deprecated; use cutlass.tensor_utils.LayoutEnum instead. It will be removed in a future release.
+    c_layout: utils.LayoutEnum,
+
+../../../../home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/hopper/utils.py:29
+  /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/hopper/utils.py:29: DSLDeprecationWarning: cutlass.utils.LayoutEnum is deprecated; use cutlass.tensor_utils.LayoutEnum instead. It will be removed in a future release.
+    a_layout: utils.LayoutEnum,
+
+../../../../home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/hopper/utils.py:31
+  /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/hopper/utils.py:31: DSLDeprecationWarning: cutlass.utils.LayoutEnum is deprecated; use cutlass.tensor_utils.LayoutEnum instead. It will be removed in a future release.
+    b_layout: utils.LayoutEnum,
+
+../../../../home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/hopper/utils.py:34
+  /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/hopper/utils.py:34: DSLDeprecationWarning: cutlass.utils.LayoutEnum is deprecated; use cutlass.tensor_utils.LayoutEnum instead. It will be removed in a future release.
+    c_layout: utils.LayoutEnum,
+
+../../../../home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/hopper/contiguous_grouped_gemm_finalize_fusion.py:968
+  /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/hopper/contiguous_grouped_gemm_finalize_fusion.py:968: DSLDeprecationWarning: cutlass.utils.LayoutEnum is deprecated; use cutlass.tensor_utils.LayoutEnum instead. It will be removed in a future release.
+    a_layout: utils.LayoutEnum,
+
+../../../../home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/hopper/contiguous_grouped_gemm_finalize_fusion.py:970
+  /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/hopper/contiguous_grouped_gemm_finalize_fusion.py:970: DSLDeprecationWarning: cutlass.utils.LayoutEnum is deprecated; use cutlass.tensor_utils.LayoutEnum instead. It will be removed in a future release.
+    b_layout: utils.LayoutEnum,
+
+../../../../home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/blackwell_sm12x/_moe_utils/moe_kernel_builder.py:410
+  /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/blackwell_sm12x/_moe_utils/moe_kernel_builder.py:410: DSLDeprecationWarning: cutlass.utils.smem_allocator.SmemAllocator.capacity_in_bytes is deprecated; use cutlass.memory.SmemAllocator.capacity_in_bytes instead. It will be removed in a future release.
+    capacity = cutlass.utils.SmemAllocator.capacity_in_bytes() - cls.MBAR_RESERVE
+
+../../../../home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/blackwell_sm12x/_moe_utils/moe_epilogue.py:332
+  /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/blackwell_sm12x/_moe_utils/moe_epilogue.py:332: DSLDeprecationWarning: cutlass.utils.LayoutEnum is deprecated; use cutlass.tensor_utils.LayoutEnum instead. It will be removed in a future release.
+    cutlass.utils.LayoutEnum.COL_MAJOR, out_dtype, tile[0]
+
+../../../../home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/blackwell_sm12x/_moe_utils/moe_kernel_builder.py:225
+  /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/blackwell_sm12x/_moe_utils/moe_kernel_builder.py:225: DSLDeprecationWarning: cutlass.utils.smem_allocator.SmemAllocator.capacity_in_bytes is deprecated; use cutlass.memory.SmemAllocator.capacity_in_bytes instead. It will be removed in a future release.
+    assert self.smem_bytes <= cutlass.utils.SmemAllocator.capacity_in_bytes()
+
+../../../../home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/blackwell_sm12x/_moe_utils/moe_kernel_builder.py:259
+  /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/blackwell_sm12x/_moe_utils/moe_kernel_builder.py:259: DSLDeprecationWarning: cutlass.utils.smem_allocator.SmemAllocator.capacity_in_bytes is deprecated; use cutlass.memory.SmemAllocator.capacity_in_bytes instead. It will be removed in a future release.
+    > cutlass.utils.SmemAllocator.capacity_in_bytes()
+
+../../../../home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/blackwell_sm12x/kernel_moe_mxfp8_mxfp4_fc2_finalize.py:68
+  /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/blackwell_sm12x/kernel_moe_mxfp8_mxfp4_fc2_finalize.py:68: DSLDeprecationWarning: cutlass.utils.smem_allocator.SmemAllocator.capacity_in_bytes is deprecated; use cutlass.memory.SmemAllocator.capacity_in_bytes instead. It will be removed in a future release.
+    cutlass.utils.SmemAllocator.capacity_in_bytes() - Sm12xGemmConfig.MBAR_RESERVE
+
+../../../../home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/blackwell_sm12x/_moe_utils/moe_epilogue.py:376
+  /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/fused_moe/cute_dsl/blackwell_sm12x/_moe_utils/moe_epilogue.py:376: DSLDeprecationWarning: cutlass.utils.LayoutEnum is deprecated; use cutlass.tensor_utils.LayoutEnum instead. It will be removed in a future release.
+    cutlass.utils.LayoutEnum.COL_MAJOR, out_dtype, tile[0]
+
+../../../../home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/gemm/kernels/grouped_gemm_masked_blackwell.py:447
+  /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/gemm/kernels/grouped_gemm_masked_blackwell.py:447: DSLDeprecationWarning: cutlass.utils.LayoutEnum is deprecated; use cutlass.tensor_utils.LayoutEnum instead. It will be removed in a future release.
+    epi_layout: utils.LayoutEnum,
+
+../../../../home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/gemm/kernels/grouped_gemm_masked_blackwell.py:2690
+  /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/gemm/kernels/grouped_gemm_masked_blackwell.py:2690: DSLDeprecationWarning: cutlass.utils.LayoutEnum is deprecated; use cutlass.tensor_utils.LayoutEnum instead. It will be removed in a future release.
+    c_layout: utils.LayoutEnum,
+
+../../../../home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/gemm/kernels/cute_dsl/low_latency_blockscaled_gemm.py:120
+  /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/gemm/kernels/cute_dsl/low_latency_blockscaled_gemm.py:120: DSLDeprecationWarning: cutlass.utils.smem_allocator.get_smem_capacity_in_bytes is deprecated; use cutlass.memory.get_smem_capacity_in_bytes instead. It will be removed in a future release.
+    _SMEM_CAPACITY_BYTES = cutlass.utils.get_smem_capacity_in_bytes("sm_100")
+
+../../../../home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/gemm/kernels/grouped_gemm_masked_rubin.py:218
+  /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/gemm/kernels/grouped_gemm_masked_rubin.py:218: DSLDeprecationWarning: cutlass.utils.LayoutEnum is deprecated; use cutlass.tensor_utils.LayoutEnum instead. It will be removed in a future release.
+    c_layout: utils.LayoutEnum,
+
+../../../../home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/gdn_kernels/blackwell/gated_delta_net_chunked.py:95
+  /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/gdn_kernels/blackwell/gated_delta_net_chunked.py:95: DSLDeprecationWarning: cutlass.utils.TensorMapUpdateMode is deprecated; use cutlass.tensor_utils.TensorMapUpdateMode instead. It will be removed in a future release.
+    from cutlass.utils import TensorMapManager, TensorMapUpdateMode
+
+../../../../home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/gdn_kernels/delta_rule_dsl/collective_store_tma.py:6
+  /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/gdn_kernels/delta_rule_dsl/collective_store_tma.py:6: DSLDeprecationWarning: cutlass.utils.tensormap_manager.TensorMapUpdateMode is deprecated; use cutlass.tensor_utils.TensorMapUpdateMode instead. It will be removed in a future release.
+    from cutlass.utils.tensormap_manager import TensorMapManager, TensorMapUpdateMode
+
+../../../../home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/gdn_kernels/delta_rule_dsl/delta_rule_sm120.py:9
+  /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/gdn_kernels/delta_rule_dsl/delta_rule_sm120.py:9: DSLDeprecationWarning: cutlass.utils.tensormap_manager.TensorMapUpdateMode is deprecated; use cutlass.tensor_utils.TensorMapUpdateMode instead. It will be removed in a future release.
+    from cutlass.utils.tensormap_manager import TensorMapManager, TensorMapUpdateMode
+
+../../../../home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/gdn_kernels/blackwell/gated_delta_net_cp_prefill.py:55
+  /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/gdn_kernels/blackwell/gated_delta_net_cp_prefill.py:55: DSLDeprecationWarning: cutlass.utils.TensorMapUpdateMode is deprecated; use cutlass.tensor_utils.TensorMapUpdateMode instead. It will be removed in a future release.
+    from cutlass.utils import TensorMapManager, TensorMapUpdateMode
+
+../../../../home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/cute_dsl/availability.py:136
+  /home/bhatt/.venvs/pageturn/lib/python3.12/site-packages/flashinfer/cute_dsl/availability.py:136: DSLDeprecationWarning: Arch from arch.py is deprecated. Use Arch from enums.py instead.
+    from cutlass.base_dsl.arch import Arch
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+49 passed, 22 warnings in 203.45s (0:03:23)

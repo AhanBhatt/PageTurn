@@ -1,6 +1,6 @@
 # Model validation
 
-The three model comparisons used the pinned Qwen2.5-1.5B-Instruct BF16
+The model comparisons used the pinned Qwen2.5-1.5B-Instruct BF16
 weights on the RTX 5070 Laptop GPU. They cover 16 fixed prompts from 1
 through 512 tokens. Each run prefills the prompt prefix, feeds the final
 prompt token through single-token decode, and then feeds 64 saved
@@ -11,10 +11,21 @@ includes the prompt and continuation IDs.
 
 | Comparison | Worst relative L2 | Worst mean absolute error | Worst maximum absolute error |
 | --- | ---: | ---: | ---: |
+| Actual BF16 paged prefix, append and gather with SDPA vs original Hugging Face Qwen with native SDPA | 0 | 0 | 0 |
 | Explicit runner with diagnostic dense SDPA vs original Hugging Face Qwen with native SDPA | 0 | 0 | 0 |
 | Paged FlashInfer BF16 runner vs original Hugging Face Qwen with an independent cache and the same FlashInfer attention math | 0 | 0 | 0 |
 | Paged FlashInfer BF16 runner vs original Hugging Face Qwen with native SDPA and the same prefix/final-token split | 0.04019745 | 0.12569846 | 0.5625 |
 | First-token diagnostic using paged FlashInfer final-token replay vs an original native SDPA full-prompt forward | 0.03030759 | 0.08837494 | 0.3125 |
+
+The [paged SDPA check](../artifacts/evidence/test-gpu/model_paged_sdpa_integration.json)
+runs the production BF16 page allocator, prefix writes, in-place appends
+and length publication. In this test only, a diagnostic gathers the valid
+entries in logical order and computes native SDPA. Each of the 16 prompts
+passed at the last prompt token and through 64 teacher-forced continuations.
+Intermediate states at layers 0, 13 and 26 were checked at steps 0 and 64.
+This gives a direct comparison against unmodified Hugging Face Qwen with
+the same attention algorithm. [All logit checks](../artifacts/evidence/test-gpu/model-logit-gates.json)
+retain the original bounds, including the failures across different kernels.
 
 The [dense SDPA evidence](../artifacts/environment/model-dense-sdpa-integration.json)
 checks the explicit runner's projections, rotary positions, residuals,
@@ -53,7 +64,7 @@ buckets. [Maximum-length evidence](../artifacts/environment/model-maximum-length
 
 In the pinned WSL environment at `/mnt/d/Projects/PageTurn`, download
 the locked assets and prepare the deterministic WikiText traces. The
-pytest output prints the paths to its three model evidence JSON files.
+pytest output prints the paths to its model evidence JSON files.
 
 ```bash
 source scripts/activate.sh
