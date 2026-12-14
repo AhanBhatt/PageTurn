@@ -24,6 +24,14 @@ The [FlashInfer sweep](../artifacts/v1.1/tuning/flashinfer.json) ran six measure
 
 Packing Q/K/V and gate/up projections together reduced launches. Four batch-one [development cases](../artifacts/v1.1/projections/paired.json) ran about 5–7% faster while missing the original logit thresholds. Both batch-four intervals included parity. The candidate remains available only as a [reproduction experiment](../scripts/profile_projections.py). The released model runner uses separate projections for every backend.
 
+### Results on the held-out trajectories
+
+The stronger control changed the Qwen cache-step reduction from 14.33% to 13.15%. Reselecting the fastest BF16 mode in each draw gave a 95% interval of 10.94% to 14.69% lower latency. The model reduction was 1.06%, with a paired interval of 0.46% to 1.39%. Both comparisons had seven lower point estimates out of eight. At B1 starting at 6,145, the cache step took 0.82% longer and the model took 1.74% longer. Those are [geometric mean ratios and per-case results](../artifacts/v1.1/summary.json) over one environment and fixed inputs.
+
+The SmolLM2 geometry behaves differently. Its three trajectories had 1.13% higher cache-step latency overall and 0.93% higher full-model latency. A group has three queries instead of six, so it offers less reuse per key/value read. More layers also change the number of launches. The experiment does not isolate either variable independently.
+
+The [fresh static graph comparison](../artifacts/v1.1/results/graphs.json) again favored FlashInfer on every case. Repeating one layer can keep recently accessed KV in the device cache. Iterating over all layers reads separate physical regions and includes planning and commit costs. The combination changes the opportunity to benefit from lower storage traffic. The two measurements answer different performance questions.
+
 ## Historical v1.0 experiments
 
 ### Development measurements

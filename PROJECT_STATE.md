@@ -14,6 +14,8 @@ December 14, 2026. The new runtime and presentation candidate is [d865516](https
 
 The clean checkout is under `artifacts/results/v11-clean`. The receipt records an empty initial Git status and the full candidate SHA. Existing model and dataset downloads were copied, checked against their locks and reused offline. The command is `bash scripts/reproduce_release.sh --v11 --reuse-env`. The attempt ledger is under `assets/reproduction-20261214T153123.914860191Z` in that checkout. The outer log is `assets/rc-run.log`.
 
+The clean run has passed all 99 CPU and 92 GPU tests, both sanitizer tools, both CLI generation checks, maximum-context dispatch reconstruction, profiler sampling, the paired matrix, bootstrap statistics and the graph ablation. The [1,440 paired observations](artifacts/v1.1/results/comparison/rounds.jsonl) and [summary](artifacts/v1.1/summary.json) cover all configurations without unsupported rows. Across the eight held-out Qwen workloads, mean latency by geometric ratio fell 13.15% for the cache and 1.06% for the model relative to the fastest of three BF16 modes. SmolLM2 full-model latency rose 0.93%. All seven warmed one-layer workloads favored FlashInfer in both launch modes. [Measured ratios and confidence intervals](docs/media/latency.svg).
+
 ## Remaining gates
 
 Complete the full GPU workflow, audit the ledger and measured records, verify fresh video and screenshots, publish the portable archive and report, then check the public tag, CI and release assets. The original hardware-specific evidence remains separate.
