@@ -4,13 +4,21 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Linux runner for this validation
+        type: choice
+        default: ubuntu-24.04
+        options:
+          - ubuntu-24.04
+          - pageturn-cpu-one-shot
 
 permissions:
   contents: read
 
 jobs:
   cpu:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.runner || 'ubuntu-24.04' }}
     timeout-minutes: 20
     env:
       CUDA_VISIBLE_DEVICES: ""
@@ -24,10 +32,6 @@ jobs:
       - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: |
-            requirements.lock
-            scripts/bootstrap_cpu.sh
       - name: Install locked CPU dependencies
         run: bash scripts/bootstrap_cpu.sh
       - name: Lint
