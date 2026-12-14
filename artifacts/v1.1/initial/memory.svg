@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 646" width="1160" height="646" role="img" aria-labelledby="title desc">
+<title id="title">Where the memory goes</title><desc id="desc">Qwen2.5-1.5B  /  Batch 1  /  256 predictions  /  MiB  /  Independent scales in each column</desc>
+<rect width="1160" height="646" fill="#faf8f0"/>
+<text x="40.00" y="57.00" font-family="Georgia,Noto Serif,DejaVu Serif,serif" font-size="38" font-weight="400" fill="#1f2a38" text-anchor="start">Where the memory goes</text>
+<text x="40.00" y="97.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="20" font-weight="400" fill="#536478" text-anchor="start">Qwen2.5-1.5B  /  Batch 1  /  256 predictions  /  MiB  /  Independent scales in each column</text>
+<text x="1120.00" y="47.00" font-family="DejaVu Sans Mono,monospace" font-size="18" font-weight="400" fill="#536478" text-anchor="end">ENV-01</text>
+<path d="M40.00 121.00L1120.00 121.00" fill="none" stroke="#d2d5cf" stroke-width="1"/>
+<text x="40.00" y="171.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="19" font-weight="400" fill="#536478" text-anchor="start">Prompt</text>
+<text x="200.00" y="171.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="22" font-weight="600" fill="#1f2a38" text-anchor="start">Live KV</text>
+<text x="40.00" y="232.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="22" font-weight="400" fill="#1f2a38" text-anchor="start">512</text>
+<path d="M40.00 267.00L1120.00 267.00" fill="none" stroke="#d2d5cf" stroke-width="1"/>
+<path d="M200.00 212.00L208.53 212.00" fill="none" stroke="#204ed3" stroke-width="15"/>
+<text x="624.00" y="218.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="18" font-weight="600" fill="#204ed3" text-anchor="end">11.8</text>
+<path d="M200.00 238.00L215.17 238.00" fill="none" stroke="#536478" stroke-width="15"/>
+<text x="624.00" y="244.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="18" font-weight="600" fill="#536478" text-anchor="end">21.0</text>
+<text x="40.00" y="317.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="22" font-weight="400" fill="#1f2a38" text-anchor="start">2,048</text>
+<path d="M40.00 352.00L1120.00 352.00" fill="none" stroke="#d2d5cf" stroke-width="1"/>
+<path d="M200.00 297.00L224.43 297.00" fill="none" stroke="#204ed3" stroke-width="15"/>
+<text x="624.00" y="303.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="18" font-weight="600" fill="#204ed3" text-anchor="end">33.8</text>
+<path d="M200.00 323.00L245.54 323.00" fill="none" stroke="#536478" stroke-width="15"/>
+<text x="624.00" y="329.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="18" font-weight="600" fill="#536478" text-anchor="end">63.0</text>
+<text x="40.00" y="402.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="22" font-weight="400" fill="#1f2a38" text-anchor="start">8,192</text>
+<path d="M40.00 437.00L1120.00 437.00" fill="none" stroke="#d2d5cf" stroke-width="1"/>
+<path d="M200.00 382.00L288.02 382.00" fill="none" stroke="#204ed3" stroke-width="15"/>
+<text x="624.00" y="388.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="18" font-weight="600" fill="#204ed3" text-anchor="end">121.7</text>
+<path d="M200.00 408.00L367.02 408.00" fill="none" stroke="#536478" stroke-width="15"/>
+<text x="624.00" y="414.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="18" font-weight="600" fill="#536478" text-anchor="end">231.0</text>
+<text x="40.00" y="487.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="22" font-weight="400" fill="#1f2a38" text-anchor="start">16,384</text>
+<path d="M40.00 522.00L1120.00 522.00" fill="none" stroke="#d2d5cf" stroke-width="1"/>
+<path d="M200.00 467.00L372.81 467.00" fill="none" stroke="#204ed3" stroke-width="15"/>
+<text x="624.00" y="473.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="18" font-weight="600" fill="#204ed3" text-anchor="end">239.0</text>
+<path d="M200.00 493.00L529.00 493.00" fill="none" stroke="#536478" stroke-width="15"/>
+<text x="624.00" y="499.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="18" font-weight="600" fill="#536478" text-anchor="end">455.0</text>
+<text x="681.00" y="171.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="22" font-weight="600" fill="#1f2a38" text-anchor="start">Peak PyTorch allocation</text>
+<path d="M681.00 212.00L938.03 212.00" fill="none" stroke="#204ed3" stroke-width="15"/>
+<text x="1105.00" y="218.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="18" font-weight="600" fill="#204ed3" text-anchor="end">3,024.7</text>
+<path d="M681.00 238.00L949.90 238.00" fill="none" stroke="#536478" stroke-width="15"/>
+<text x="1105.00" y="244.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="18" font-weight="600" fill="#536478" text-anchor="end">3,164.4</text>
+<path d="M681.00 297.00L942.50 297.00" fill="none" stroke="#204ed3" stroke-width="15"/>
+<text x="1105.00" y="303.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="18" font-weight="600" fill="#204ed3" text-anchor="end">3,077.3</text>
+<path d="M681.00 323.00L955.77 323.00" fill="none" stroke="#536478" stroke-width="15"/>
+<text x="1105.00" y="329.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="18" font-weight="600" fill="#536478" text-anchor="end">3,233.4</text>
+<path d="M681.00 382.00L957.55 382.00" fill="none" stroke="#204ed3" stroke-width="15"/>
+<text x="1105.00" y="388.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="18" font-weight="600" fill="#204ed3" text-anchor="end">3,254.4</text>
+<path d="M681.00 408.00L977.70 408.00" fill="none" stroke="#536478" stroke-width="15"/>
+<text x="1105.00" y="414.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="18" font-weight="600" fill="#536478" text-anchor="end">3,491.5</text>
+<path d="M681.00 467.00L980.84 467.00" fill="none" stroke="#204ed3" stroke-width="15"/>
+<text x="1105.00" y="473.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="18" font-weight="600" fill="#204ed3" text-anchor="end">3,528.5</text>
+<path d="M681.00 493.00L1010.00 493.00" fill="none" stroke="#536478" stroke-width="15"/>
+<text x="1105.00" y="499.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="18" font-weight="600" fill="#536478" text-anchor="end">3,871.7</text>
+<path d="M40.00 557.00L76.00 557.00" fill="none" stroke="#204ed3" stroke-width="14"/>
+<text x="90.00" y="564.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="20" font-weight="600" fill="#204ed3" text-anchor="start">PageTurn INT8</text>
+<path d="M288.00 557.00L324.00 557.00" fill="none" stroke="#536478" stroke-width="14"/>
+<text x="338.00" y="564.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="20" font-weight="600" fill="#536478" text-anchor="start">FlashInfer BF16</text>
+<text x="40.00" y="611.00" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="19" font-weight="400" fill="#1f2a38" text-anchor="start">Live KV includes valid data, scales and live metadata. The allocator peak excludes other GPU clients.</text>
+</svg>

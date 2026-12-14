@@ -1,0 +1,184 @@
+[
+ {
+  "op": "aten::empty",
+  "count": 58,
+  "self_cpu_us": 101.15699999999947,
+  "device_us": 0,
+  "type": "DeviceType.CPU"
+ },
+ {
+  "op": "Activity Buffer Request",
+  "count": 1,
+  "self_cpu_us": 56.79400000000001,
+  "device_us": 0,
+  "type": "DeviceType.CPU"
+ },
+ {
+  "op": "cudaEventQuery",
+  "count": 2,
+  "self_cpu_us": 3.692999999999927,
+  "device_us": 0,
+  "type": "DeviceType.CPU"
+ },
+ {
+  "op": "aten::to",
+  "count": 4,
+  "self_cpu_us": 3.2339999999998383,
+  "device_us": 0.0,
+  "type": "DeviceType.CPU"
+ },
+ {
+  "op": "aten::lift_fresh",
+  "count": 2,
+  "self_cpu_us": 0.45899999999983265,
+  "device_us": 0,
+  "type": "DeviceType.CPU"
+ },
+ {
+  "op": "aten::detach_",
+  "count": 2,
+  "self_cpu_us": 0.2850000000001671,
+  "device_us": 0,
+  "type": "DeviceType.CPU"
+ },
+ {
+  "op": "aten::select",
+  "count": 6,
+  "self_cpu_us": 8.16399999999976,
+  "device_us": 0,
+  "type": "DeviceType.CPU"
+ },
+ {
+  "op": "aten::as_strided",
+  "count": 8,
+  "self_cpu_us": 4.033000000000271,
+  "device_us": 0,
+  "type": "DeviceType.CPU"
+ },
+ {
+  "op": "aten::copy_",
+  "count": 4,
+  "self_cpu_us": 19.910000000000196,
+  "device_us": 4.19500000000005,
+  "type": "DeviceType.CPU"
+ },
+ {
+  "op": "cudaStreamIsCapturing",
+  "count": 6,
+  "self_cpu_us": 2.2329999999998904,
+  "device_us": 0,
+  "type": "DeviceType.CPU"
+ },
+ {
+  "op": "cudaMemcpyAsync",
+  "count": 4,
+  "self_cpu_us": 39.638999999999896,
+  "device_us": 0,
+  "type": "DeviceType.CPU"
+ },
+ {
+  "op": "aten::slice",
+  "count": 2,
+  "self_cpu_us": 2.515999999999849,
+  "device_us": 0,
+  "type": "DeviceType.CPU"
+ },
+ {
+  "op": "aten::_to_copy",
+  "count": 2,
+  "self_cpu_us": 4.609000000000066,
+  "device_us": 0.0,
+  "type": "DeviceType.CPU"
+ },
+ {
+  "op": "aten::empty_strided",
+  "count": 2,
+  "self_cpu_us": 7.6139999999999475,
+  "device_us": 0,
+  "type": "DeviceType.CPU"
+ },
+ {
+  "op": "aten::unbind",
+  "count": 2,
+  "self_cpu_us": 1.791000000000082,
+  "device_us": 0,
+  "type": "DeviceType.CPU"
+ },
+ {
+  "op": "cudaEventRecordWithFlags",
+  "count": 2,
+  "self_cpu_us": 3.049000000000035,
+  "device_us": 0,
+  "type": "DeviceType.CPU"
+ },
+ {
+  "op": "Memcpy HtoD (Pinned -> Device)",
+  "count": 4,
+  "self_cpu_us": 0,
+  "device_us": 4.19500000000005,
+  "type": "DeviceType.CUDA"
+ },
+ {
+  "op": "cuLaunchKernelEx",
+  "count": 56,
+  "self_cpu_us": 243.7870000000019,
+  "device_us": 0,
+  "type": "DeviceType.CPU"
+ },
+ {
+  "op": "_append",
+  "count": 56,
+  "self_cpu_us": 0,
+  "device_us": 52.78799999999933,
+  "type": "DeviceType.CUDA"
+ },
+ {
+  "op": "cudaDeviceGetAttribute",
+  "count": 168,
+  "self_cpu_us": 17.831000000000586,
+  "device_us": 0,
+  "type": "DeviceType.CPU"
+ },
+ {
+  "op": "cudaFuncSetAttribute",
+  "count": 112,
+  "self_cpu_us": 48.66600000000142,
+  "device_us": 0,
+  "type": "DeviceType.CPU"
+ },
+ {
+  "op": "cudaLaunchKernelExC",
+  "count": 112,
+  "self_cpu_us": 414.9139999999993,
+  "device_us": 0,
+  "type": "DeviceType.CPU"
+ },
+ {
+  "op": "cudaOccupancyMaxActiveBlocksPerMultiprocessorWithFlags",
+  "count": 56,
+  "self_cpu_us": 14.519999999999584,
+  "device_us": 0,
+  "type": "DeviceType.CPU"
+ },
+ {
+  "op": "void flashinfer::BatchPrefillWithPagedKVCacheKernel<true, flashinfer::KernelTraits<(flashinfer::MaskMode)0, 16u, 1u, 1u, 8u, 8u, 1u, 4u, (flashinfer::PosEncodingMode)0, __nv_bfloat16, __nv_bfloat16, __nv_bfloat16, float, int, flashinfer::DefaultAttention<false, false, false, false>, true, false, false>, PagedParams>(PagedParams)",
+  "count": 56,
+  "self_cpu_us": 0,
+  "device_us": 1401.1310000000003,
+  "type": "DeviceType.CUDA"
+ },
+ {
+  "op": "void flashinfer::PersistentVariableLengthMergeStatesKernel<8u, 16u, 8u, 4u, __nv_bfloat16, __nv_bfloat16, int>(__nv_bfloat16*, float*, int*, __nv_bfloat16*, float*, unsigned int, unsigned int*, unsigned int)",
+  "count": 56,
+  "self_cpu_us": 0,
+  "device_us": 99.4930000000009,
+  "type": "DeviceType.CUDA"
+ },
+ {
+  "op": "cudaDeviceSynchronize",
+  "count": 2,
+  "self_cpu_us": 21.730000000000018,
+  "device_us": 0,
+  "type": "DeviceType.CPU"
+ }
+]

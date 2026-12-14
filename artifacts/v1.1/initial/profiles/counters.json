@@ -1,0 +1,1095 @@
+{
+  "schema": 1,
+  "source": "Nsight Compute imported raw CSV in base units",
+  "timeline_sha256": "c09a478311815e00f195beb63618bf07edb6f41b5e9cb9e25a99e5637a92a886",
+  "metric_definitions": {
+    "achieved_occupancy_pct": {
+      "ncu_name": "sm__warps_active.avg.pct_of_peak_sustained_active",
+      "aliases": [],
+      "unit": "%",
+      "required": true
+    },
+    "sm_throughput_pct": {
+      "ncu_name": "sm__throughput.avg.pct_of_peak_sustained_elapsed",
+      "aliases": [],
+      "unit": "%",
+      "required": true
+    },
+    "memory_throughput_pct": {
+      "ncu_name": "gpu__compute_memory_throughput.avg.pct_of_peak_sustained_elapsed",
+      "aliases": [],
+      "unit": "%",
+      "required": true
+    },
+    "dram_throughput_pct": {
+      "ncu_name": "gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed",
+      "aliases": [],
+      "unit": "%",
+      "required": false
+    },
+    "dram_bytes_per_second": {
+      "ncu_name": "dram__bytes.sum.per_second",
+      "aliases": [],
+      "unit": "byte/s",
+      "required": false
+    },
+    "dram_read_bytes": {
+      "ncu_name": "dram__bytes_op_read.sum",
+      "aliases": [
+        "dram__bytes_read.sum"
+      ],
+      "unit": "byte",
+      "required": false
+    },
+    "dram_write_bytes": {
+      "ncu_name": "dram__bytes_op_write.sum",
+      "aliases": [
+        "dram__bytes_write.sum"
+      ],
+      "unit": "byte",
+      "required": false
+    },
+    "registers_per_thread": {
+      "ncu_name": "launch__registers_per_thread",
+      "aliases": [],
+      "unit": "register/thread",
+      "required": true
+    },
+    "local_load_sectors": {
+      "ncu_name": "l1tex__t_sectors_pipe_lsu_mem_local_op_ld.sum",
+      "aliases": [],
+      "unit": "sector",
+      "required": false
+    },
+    "local_store_sectors": {
+      "ncu_name": "l1tex__t_sectors_pipe_lsu_mem_local_op_st.sum",
+      "aliases": [],
+      "unit": "sector",
+      "required": false
+    },
+    "register_spill_instructions": {
+      "ncu_name": "sass__inst_executed_register_spilling",
+      "aliases": [],
+      "unit": "inst",
+      "required": false
+    },
+    "register_spill_local_read_bytes": {
+      "ncu_name": "sass__inst_executed_register_spilling_mem_local_op_read",
+      "aliases": [],
+      "unit": "byte",
+      "required": false
+    },
+    "register_spill_local_write_bytes": {
+      "ncu_name": "sass__inst_executed_register_spilling_mem_local_op_write",
+      "aliases": [],
+      "unit": "byte",
+      "required": false
+    },
+    "register_spill_shared_read_bytes": {
+      "ncu_name": "sass__inst_executed_register_spilling_mem_shared_op_read",
+      "aliases": [],
+      "unit": "byte",
+      "required": false
+    },
+    "register_spill_shared_write_bytes": {
+      "ncu_name": "sass__inst_executed_register_spilling_mem_shared_op_write",
+      "aliases": [],
+      "unit": "byte",
+      "required": false
+    }
+  },
+  "profiles": [
+    {
+      "case": "batch1-short",
+      "batch": 1,
+      "visible_length": 511,
+      "report": "batch1-short-ncu.ncu-rep",
+      "report_sha256": "5913621c4996aeb0fabb428d20e304eed5a91ef0d9f51c4fcc00be344737ef6a",
+      "launch_count": 6,
+      "validation": {
+        "status": "passed",
+        "timeline_pair": 1,
+        "nvtx_match": true,
+        "geometry_match": true
+      },
+      "available_metric_columns": {
+        "achieved_occupancy_pct": [
+          "sm__warps_active.avg.pct_of_peak_sustained_active"
+        ],
+        "sm_throughput_pct": [
+          "sm__throughput.avg.pct_of_peak_sustained_elapsed"
+        ],
+        "memory_throughput_pct": [
+          "gpu__compute_memory_throughput.avg.pct_of_peak_sustained_elapsed"
+        ],
+        "dram_throughput_pct": [
+          "gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed"
+        ],
+        "dram_bytes_per_second": [
+          "dram__bytes.sum.per_second"
+        ],
+        "dram_read_bytes": [
+          "dram__bytes_op_read.sum"
+        ],
+        "dram_write_bytes": [
+          "dram__bytes_op_write.sum"
+        ],
+        "registers_per_thread": [
+          "launch__registers_per_thread"
+        ],
+        "local_load_sectors": [
+          "l1tex__t_sectors_pipe_lsu_mem_local_op_ld.sum"
+        ],
+        "local_store_sectors": [
+          "l1tex__t_sectors_pipe_lsu_mem_local_op_st.sum"
+        ],
+        "register_spill_instructions": [
+          "sass__inst_executed_register_spilling"
+        ],
+        "register_spill_local_read_bytes": [
+          "sass__inst_executed_register_spilling_mem_local_op_read"
+        ],
+        "register_spill_local_write_bytes": [
+          "sass__inst_executed_register_spilling_mem_local_op_write"
+        ],
+        "register_spill_shared_read_bytes": [
+          "sass__inst_executed_register_spilling_mem_shared_op_read"
+        ],
+        "register_spill_shared_write_bytes": [
+          "sass__inst_executed_register_spilling_mem_shared_op_write"
+        ]
+      },
+      "missing_optional_metrics": [],
+      "kernels": [
+        {
+          "launch_id": 0,
+          "backend": "flashinfer-bf16",
+          "name": "_append",
+          "grid_xyz": [
+            1,
+            2,
+            1
+          ],
+          "block_xyz": [
+            128,
+            1,
+            1
+          ],
+          "metrics": {
+            "achieved_occupancy_pct": 8.4,
+            "sm_throughput_pct": 0.17,
+            "memory_throughput_pct": 3.17,
+            "dram_throughput_pct": 0.43,
+            "dram_bytes_per_second": 1481481481.48,
+            "dram_read_bytes": 3840,
+            "dram_write_bytes": 0,
+            "registers_per_thread": 17,
+            "local_load_sectors": 0,
+            "local_store_sectors": 0,
+            "register_spill_instructions": 0,
+            "register_spill_local_read_bytes": 0,
+            "register_spill_local_write_bytes": 0,
+            "register_spill_shared_read_bytes": 0,
+            "register_spill_shared_write_bytes": 0
+          }
+        },
+        {
+          "launch_id": 1,
+          "backend": "flashinfer-bf16",
+          "name": "BatchPrefillWithPagedKVCacheKernel",
+          "grid_xyz": [
+            4,
+            1,
+            2
+          ],
+          "block_xyz": [
+            32,
+            1,
+            4
+          ],
+          "metrics": {
+            "achieved_occupancy_pct": 8.39,
+            "sm_throughput_pct": 2.9,
+            "memory_throughput_pct": 13.13,
+            "dram_throughput_pct": 13.13,
+            "dram_bytes_per_second": 45931398416.89,
+            "dram_read_bytes": 557056,
+            "dram_write_bytes": 0,
+            "registers_per_thread": 128,
+            "local_load_sectors": 0,
+            "local_store_sectors": 0,
+            "register_spill_instructions": 0,
+            "register_spill_local_read_bytes": 0,
+            "register_spill_local_write_bytes": 0,
+            "register_spill_shared_read_bytes": 0,
+            "register_spill_shared_write_bytes": 0
+          }
+        },
+        {
+          "launch_id": 2,
+          "backend": "flashinfer-bf16",
+          "name": "PersistentVariableLengthMergeStatesKernel",
+          "grid_xyz": [
+            36,
+            1,
+            1
+          ],
+          "block_xyz": [
+            16,
+            8,
+            1
+          ],
+          "metrics": {
+            "achieved_occupancy_pct": 8.58,
+            "sm_throughput_pct": 3.18,
+            "memory_throughput_pct": 2.11,
+            "dram_throughput_pct": 2.11,
+            "dram_bytes_per_second": 7357664233.58,
+            "dram_read_bytes": 32256,
+            "dram_write_bytes": 0,
+            "registers_per_thread": 40,
+            "local_load_sectors": 0,
+            "local_store_sectors": 0,
+            "register_spill_instructions": 0,
+            "register_spill_local_read_bytes": 0,
+            "register_spill_local_write_bytes": 0,
+            "register_spill_shared_read_bytes": 0,
+            "register_spill_shared_write_bytes": 0
+          }
+        },
+        {
+          "launch_id": 3,
+          "backend": "pageturn-int8",
+          "name": "_append",
+          "grid_xyz": [
+            1,
+            2,
+            1
+          ],
+          "block_xyz": [
+            128,
+            1,
+            1
+          ],
+          "metrics": {
+            "achieved_occupancy_pct": 8.14,
+            "sm_throughput_pct": 0.17,
+            "memory_throughput_pct": 3.12,
+            "dram_throughput_pct": 0.42,
+            "dram_bytes_per_second": 1463414634.15,
+            "dram_read_bytes": 3840,
+            "dram_write_bytes": 0,
+            "registers_per_thread": 17,
+            "local_load_sectors": 0,
+            "local_store_sectors": 0,
+            "register_spill_instructions": 0,
+            "register_spill_local_read_bytes": 0,
+            "register_spill_local_write_bytes": 0,
+            "register_spill_shared_read_bytes": 0,
+            "register_spill_shared_write_bytes": 0
+          }
+        },
+        {
+          "launch_id": 4,
+          "backend": "pageturn-int8",
+          "name": "_decode_grouped",
+          "grid_xyz": [
+            8,
+            2,
+            1
+          ],
+          "block_xyz": [
+            128,
+            1,
+            1
+          ],
+          "metrics": {
+            "achieved_occupancy_pct": 8.5,
+            "sm_throughput_pct": 9.49,
+            "memory_throughput_pct": 9.91,
+            "dram_throughput_pct": 9.91,
+            "dram_bytes_per_second": 34641269841.27,
+            "dram_read_bytes": 349184,
+            "dram_write_bytes": 0,
+            "registers_per_thread": 255,
+            "local_load_sectors": 0,
+            "local_store_sectors": 0,
+            "register_spill_instructions": 0,
+            "register_spill_local_read_bytes": 0,
+            "register_spill_local_write_bytes": 0,
+            "register_spill_shared_read_bytes": 0,
+            "register_spill_shared_write_bytes": 0
+          }
+        },
+        {
+          "launch_id": 5,
+          "backend": "pageturn-int8",
+          "name": "_merge",
+          "grid_xyz": [
+            12,
+            1,
+            1
+          ],
+          "block_xyz": [
+            128,
+            1,
+            1
+          ],
+          "metrics": {
+            "achieved_occupancy_pct": 8.1,
+            "sm_throughput_pct": 2.25,
+            "memory_throughput_pct": 5.17,
+            "dram_throughput_pct": 5.17,
+            "dram_bytes_per_second": 17731958762.89,
+            "dram_read_bytes": 55040,
+            "dram_write_bytes": 0,
+            "registers_per_thread": 36,
+            "local_load_sectors": 0,
+            "local_store_sectors": 0,
+            "register_spill_instructions": 0,
+            "register_spill_local_read_bytes": 0,
+            "register_spill_local_write_bytes": 0,
+            "register_spill_shared_read_bytes": 0,
+            "register_spill_shared_write_bytes": 0
+          }
+        }
+      ]
+    },
+    {
+      "case": "batch1-long",
+      "batch": 1,
+      "visible_length": 8191,
+      "report": "batch1-long-ncu.ncu-rep",
+      "report_sha256": "5930f13bfee5664679adf26a129e06b589d896da017a248e2518ab80593dd24e",
+      "launch_count": 5,
+      "validation": {
+        "status": "passed",
+        "timeline_pair": 1,
+        "nvtx_match": true,
+        "geometry_match": true
+      },
+      "available_metric_columns": {
+        "achieved_occupancy_pct": [
+          "sm__warps_active.avg.pct_of_peak_sustained_active"
+        ],
+        "sm_throughput_pct": [
+          "sm__throughput.avg.pct_of_peak_sustained_elapsed"
+        ],
+        "memory_throughput_pct": [
+          "gpu__compute_memory_throughput.avg.pct_of_peak_sustained_elapsed"
+        ],
+        "dram_throughput_pct": [
+          "gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed"
+        ],
+        "dram_bytes_per_second": [
+          "dram__bytes.sum.per_second"
+        ],
+        "dram_read_bytes": [
+          "dram__bytes_op_read.sum"
+        ],
+        "dram_write_bytes": [
+          "dram__bytes_op_write.sum"
+        ],
+        "registers_per_thread": [
+          "launch__registers_per_thread"
+        ],
+        "local_load_sectors": [
+          "l1tex__t_sectors_pipe_lsu_mem_local_op_ld.sum"
+        ],
+        "local_store_sectors": [
+          "l1tex__t_sectors_pipe_lsu_mem_local_op_st.sum"
+        ],
+        "register_spill_instructions": [
+          "sass__inst_executed_register_spilling"
+        ],
+        "register_spill_local_read_bytes": [
+          "sass__inst_executed_register_spilling_mem_local_op_read"
+        ],
+        "register_spill_local_write_bytes": [
+          "sass__inst_executed_register_spilling_mem_local_op_write"
+        ],
+        "register_spill_shared_read_bytes": [
+          "sass__inst_executed_register_spilling_mem_shared_op_read"
+        ],
+        "register_spill_shared_write_bytes": [
+          "sass__inst_executed_register_spilling_mem_shared_op_write"
+        ]
+      },
+      "missing_optional_metrics": [],
+      "kernels": [
+        {
+          "launch_id": 0,
+          "backend": "flashinfer-bf16",
+          "name": "_append",
+          "grid_xyz": [
+            1,
+            2,
+            1
+          ],
+          "block_xyz": [
+            128,
+            1,
+            1
+          ],
+          "metrics": {
+            "achieved_occupancy_pct": 8.13,
+            "sm_throughput_pct": 0.17,
+            "memory_throughput_pct": 3.13,
+            "dram_throughput_pct": 0.45,
+            "dram_bytes_per_second": 1523809523.81,
+            "dram_read_bytes": 4096,
+            "dram_write_bytes": 0,
+            "registers_per_thread": 17,
+            "local_load_sectors": 0,
+            "local_store_sectors": 0,
+            "register_spill_instructions": 0,
+            "register_spill_local_read_bytes": 0,
+            "register_spill_local_write_bytes": 0,
+            "register_spill_shared_read_bytes": 0,
+            "register_spill_shared_write_bytes": 0
+          }
+        },
+        {
+          "launch_id": 1,
+          "backend": "flashinfer-bf16",
+          "name": "BatchPrefillWithPagedKVCacheKernel",
+          "grid_xyz": [
+            32,
+            1,
+            2
+          ],
+          "block_xyz": [
+            32,
+            1,
+            4
+          ],
+          "metrics": {
+            "achieved_occupancy_pct": 15.58,
+            "sm_throughput_pct": 17.79,
+            "memory_throughput_pct": 65.53,
+            "dram_throughput_pct": 65.53,
+            "dram_bytes_per_second": 230062937062.94,
+            "dram_read_bytes": 8422144,
+            "dram_write_bytes": 0,
+            "registers_per_thread": 128,
+            "local_load_sectors": 0,
+            "local_store_sectors": 0,
+            "register_spill_instructions": 0,
+            "register_spill_local_read_bytes": 0,
+            "register_spill_local_write_bytes": 0,
+            "register_spill_shared_read_bytes": 0,
+            "register_spill_shared_write_bytes": 0
+          }
+        },
+        {
+          "launch_id": 2,
+          "backend": "flashinfer-bf16",
+          "name": "PersistentVariableLengthMergeStatesKernel",
+          "grid_xyz": [
+            36,
+            1,
+            1
+          ],
+          "block_xyz": [
+            16,
+            8,
+            1
+          ],
+          "metrics": {
+            "achieved_occupancy_pct": 7.46,
+            "sm_throughput_pct": 3.8,
+            "memory_throughput_pct": 6.63,
+            "dram_throughput_pct": 6.63,
+            "dram_bytes_per_second": 23204968944.1,
+            "dram_read_bytes": 119552,
+            "dram_write_bytes": 0,
+            "registers_per_thread": 40,
+            "local_load_sectors": 0,
+            "local_store_sectors": 0,
+            "register_spill_instructions": 0,
+            "register_spill_local_read_bytes": 0,
+            "register_spill_local_write_bytes": 0,
+            "register_spill_shared_read_bytes": 0,
+            "register_spill_shared_write_bytes": 0
+          }
+        },
+        {
+          "launch_id": 3,
+          "backend": "pageturn-int8",
+          "name": "_decode_grouped",
+          "grid_xyz": [
+            32,
+            2,
+            1
+          ],
+          "block_xyz": [
+            128,
+            1,
+            1
+          ],
+          "metrics": {
+            "achieved_occupancy_pct": 14.11,
+            "sm_throughput_pct": 47.57,
+            "memory_throughput_pct": 32.32,
+            "dram_throughput_pct": 32.32,
+            "dram_bytes_per_second": 113455133387.23,
+            "dram_read_bytes": 4470272,
+            "dram_write_bytes": 20736,
+            "registers_per_thread": 255,
+            "local_load_sectors": 0,
+            "local_store_sectors": 0,
+            "register_spill_instructions": 0,
+            "register_spill_local_read_bytes": 0,
+            "register_spill_local_write_bytes": 0,
+            "register_spill_shared_read_bytes": 0,
+            "register_spill_shared_write_bytes": 0
+          }
+        },
+        {
+          "launch_id": 4,
+          "backend": "pageturn-int8",
+          "name": "_merge",
+          "grid_xyz": [
+            12,
+            1,
+            1
+          ],
+          "block_xyz": [
+            128,
+            1,
+            1
+          ],
+          "metrics": {
+            "achieved_occupancy_pct": 8.2,
+            "sm_throughput_pct": 3.46,
+            "memory_throughput_pct": 14.21,
+            "dram_throughput_pct": 14.21,
+            "dram_bytes_per_second": 48962406015.04,
+            "dram_read_bytes": 208384,
+            "dram_write_bytes": 0,
+            "registers_per_thread": 48,
+            "local_load_sectors": 0,
+            "local_store_sectors": 0,
+            "register_spill_instructions": 0,
+            "register_spill_local_read_bytes": 0,
+            "register_spill_local_write_bytes": 0,
+            "register_spill_shared_read_bytes": 0,
+            "register_spill_shared_write_bytes": 0
+          }
+        }
+      ]
+    },
+    {
+      "case": "batch8-long",
+      "batch": 8,
+      "visible_length": 8191,
+      "report": "batch8-long-ncu.ncu-rep",
+      "report_sha256": "518b82cec32bb4c2dd3b6154a8e8b2caf3ab192fc6c8d14a753f4e15690b7565",
+      "launch_count": 6,
+      "validation": {
+        "status": "passed",
+        "timeline_pair": 1,
+        "nvtx_match": true,
+        "geometry_match": true
+      },
+      "available_metric_columns": {
+        "achieved_occupancy_pct": [
+          "sm__warps_active.avg.pct_of_peak_sustained_active"
+        ],
+        "sm_throughput_pct": [
+          "sm__throughput.avg.pct_of_peak_sustained_elapsed"
+        ],
+        "memory_throughput_pct": [
+          "gpu__compute_memory_throughput.avg.pct_of_peak_sustained_elapsed"
+        ],
+        "dram_throughput_pct": [
+          "gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed"
+        ],
+        "dram_bytes_per_second": [
+          "dram__bytes.sum.per_second"
+        ],
+        "dram_read_bytes": [
+          "dram__bytes_op_read.sum"
+        ],
+        "dram_write_bytes": [
+          "dram__bytes_op_write.sum"
+        ],
+        "registers_per_thread": [
+          "launch__registers_per_thread"
+        ],
+        "local_load_sectors": [
+          "l1tex__t_sectors_pipe_lsu_mem_local_op_ld.sum"
+        ],
+        "local_store_sectors": [
+          "l1tex__t_sectors_pipe_lsu_mem_local_op_st.sum"
+        ],
+        "register_spill_instructions": [
+          "sass__inst_executed_register_spilling"
+        ],
+        "register_spill_local_read_bytes": [
+          "sass__inst_executed_register_spilling_mem_local_op_read"
+        ],
+        "register_spill_local_write_bytes": [
+          "sass__inst_executed_register_spilling_mem_local_op_write"
+        ],
+        "register_spill_shared_read_bytes": [
+          "sass__inst_executed_register_spilling_mem_shared_op_read"
+        ],
+        "register_spill_shared_write_bytes": [
+          "sass__inst_executed_register_spilling_mem_shared_op_write"
+        ]
+      },
+      "missing_optional_metrics": [],
+      "kernels": [
+        {
+          "launch_id": 0,
+          "backend": "flashinfer-bf16",
+          "name": "_append",
+          "grid_xyz": [
+            8,
+            2,
+            1
+          ],
+          "block_xyz": [
+            128,
+            1,
+            1
+          ],
+          "metrics": {
+            "achieved_occupancy_pct": 7.61,
+            "sm_throughput_pct": 1.32,
+            "memory_throughput_pct": 2.97,
+            "dram_throughput_pct": 1.14,
+            "dram_bytes_per_second": 3909090909.09,
+            "dram_read_bytes": 11008,
+            "dram_write_bytes": 0,
+            "registers_per_thread": 17,
+            "local_load_sectors": 0,
+            "local_store_sectors": 0,
+            "register_spill_instructions": 0,
+            "register_spill_local_read_bytes": 0,
+            "register_spill_local_write_bytes": 0,
+            "register_spill_shared_read_bytes": 0,
+            "register_spill_shared_write_bytes": 0
+          }
+        },
+        {
+          "launch_id": 1,
+          "backend": "flashinfer-bf16",
+          "name": "BatchPrefillWithPagedKVCacheKernel",
+          "grid_xyz": [
+            32,
+            1,
+            2
+          ],
+          "block_xyz": [
+            32,
+            1,
+            4
+          ],
+          "metrics": {
+            "achieved_occupancy_pct": 14.98,
+            "sm_throughput_pct": 24.29,
+            "memory_throughput_pct": 87.74,
+            "dram_throughput_pct": 87.74,
+            "dram_bytes_per_second": 308516991947.59,
+            "dram_read_bytes": 67163392,
+            "dram_write_bytes": 5172736,
+            "registers_per_thread": 128,
+            "local_load_sectors": 0,
+            "local_store_sectors": 0,
+            "register_spill_instructions": 0,
+            "register_spill_local_read_bytes": 0,
+            "register_spill_local_write_bytes": 0,
+            "register_spill_shared_read_bytes": 0,
+            "register_spill_shared_write_bytes": 0
+          }
+        },
+        {
+          "launch_id": 2,
+          "backend": "flashinfer-bf16",
+          "name": "PersistentVariableLengthMergeStatesKernel",
+          "grid_xyz": [
+            108,
+            1,
+            1
+          ],
+          "block_xyz": [
+            16,
+            8,
+            1
+          ],
+          "metrics": {
+            "achieved_occupancy_pct": 21.8,
+            "sm_throughput_pct": 20.55,
+            "memory_throughput_pct": 11.44,
+            "dram_throughput_pct": 6.57,
+            "dram_bytes_per_second": 22920245398.77,
+            "dram_read_bytes": 119552,
+            "dram_write_bytes": 0,
+            "registers_per_thread": 40,
+            "local_load_sectors": 0,
+            "local_store_sectors": 0,
+            "register_spill_instructions": 0,
+            "register_spill_local_read_bytes": 0,
+            "register_spill_local_write_bytes": 0,
+            "register_spill_shared_read_bytes": 0,
+            "register_spill_shared_write_bytes": 0
+          }
+        },
+        {
+          "launch_id": 3,
+          "backend": "pageturn-int8",
+          "name": "_append",
+          "grid_xyz": [
+            8,
+            2,
+            1
+          ],
+          "block_xyz": [
+            128,
+            1,
+            1
+          ],
+          "metrics": {
+            "achieved_occupancy_pct": 7.79,
+            "sm_throughput_pct": 1.3,
+            "memory_throughput_pct": 2.99,
+            "dram_throughput_pct": 1.56,
+            "dram_bytes_per_second": 5333333333.33,
+            "dram_read_bytes": 11264,
+            "dram_write_bytes": 3584,
+            "registers_per_thread": 17,
+            "local_load_sectors": 0,
+            "local_store_sectors": 0,
+            "register_spill_instructions": 0,
+            "register_spill_local_read_bytes": 0,
+            "register_spill_local_write_bytes": 0,
+            "register_spill_shared_read_bytes": 0,
+            "register_spill_shared_write_bytes": 0
+          }
+        },
+        {
+          "launch_id": 4,
+          "backend": "pageturn-int8",
+          "name": "_decode_grouped",
+          "grid_xyz": [
+            16,
+            2,
+            8
+          ],
+          "block_xyz": [
+            64,
+            1,
+            1
+          ],
+          "metrics": {
+            "achieved_occupancy_pct": 14.44,
+            "sm_throughput_pct": 62.82,
+            "memory_throughput_pct": 49.34,
+            "dram_throughput_pct": 49.34,
+            "dram_bytes_per_second": 173487554904.83,
+            "dram_read_bytes": 35467776,
+            "dram_write_bytes": 10033152,
+            "registers_per_thread": 255,
+            "local_load_sectors": 959104,
+            "local_store_sectors": 120672,
+            "register_spill_instructions": 260832,
+            "register_spill_local_read_bytes": 231648,
+            "register_spill_local_write_bytes": 29184,
+            "register_spill_shared_read_bytes": 0,
+            "register_spill_shared_write_bytes": 0
+          }
+        },
+        {
+          "launch_id": 5,
+          "backend": "pageturn-int8",
+          "name": "_merge",
+          "grid_xyz": [
+            96,
+            1,
+            1
+          ],
+          "block_xyz": [
+            128,
+            1,
+            1
+          ],
+          "metrics": {
+            "achieved_occupancy_pct": 21.17,
+            "sm_throughput_pct": 14.97,
+            "memory_throughput_pct": 42.32,
+            "dram_throughput_pct": 42.32,
+            "dram_bytes_per_second": 147395348837.21,
+            "dram_read_bytes": 811264,
+            "dram_write_bytes": 0,
+            "registers_per_thread": 40,
+            "local_load_sectors": 0,
+            "local_store_sectors": 0,
+            "register_spill_instructions": 0,
+            "register_spill_local_read_bytes": 0,
+            "register_spill_local_write_bytes": 0,
+            "register_spill_shared_read_bytes": 0,
+            "register_spill_shared_write_bytes": 0
+          }
+        }
+      ]
+    },
+    {
+      "case": "sealing-boundary",
+      "batch": 1,
+      "visible_length": 64,
+      "report": "sealing-boundary-ncu.ncu-rep",
+      "report_sha256": "2e99c1dae7040abc31b0da578d45110d6645feaf124f867abbc865a2e1553eec",
+      "launch_count": 6,
+      "validation": {
+        "status": "passed",
+        "timeline_pair": 1,
+        "nvtx_match": true,
+        "geometry_match": true
+      },
+      "available_metric_columns": {
+        "achieved_occupancy_pct": [
+          "sm__warps_active.avg.pct_of_peak_sustained_active"
+        ],
+        "sm_throughput_pct": [
+          "sm__throughput.avg.pct_of_peak_sustained_elapsed"
+        ],
+        "memory_throughput_pct": [
+          "gpu__compute_memory_throughput.avg.pct_of_peak_sustained_elapsed"
+        ],
+        "dram_throughput_pct": [
+          "gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed"
+        ],
+        "dram_bytes_per_second": [
+          "dram__bytes.sum.per_second"
+        ],
+        "dram_read_bytes": [
+          "dram__bytes_op_read.sum"
+        ],
+        "dram_write_bytes": [
+          "dram__bytes_op_write.sum"
+        ],
+        "registers_per_thread": [
+          "launch__registers_per_thread"
+        ],
+        "local_load_sectors": [
+          "l1tex__t_sectors_pipe_lsu_mem_local_op_ld.sum"
+        ],
+        "local_store_sectors": [
+          "l1tex__t_sectors_pipe_lsu_mem_local_op_st.sum"
+        ],
+        "register_spill_instructions": [
+          "sass__inst_executed_register_spilling"
+        ],
+        "register_spill_local_read_bytes": [
+          "sass__inst_executed_register_spilling_mem_local_op_read"
+        ],
+        "register_spill_local_write_bytes": [
+          "sass__inst_executed_register_spilling_mem_local_op_write"
+        ],
+        "register_spill_shared_read_bytes": [
+          "sass__inst_executed_register_spilling_mem_shared_op_read"
+        ],
+        "register_spill_shared_write_bytes": [
+          "sass__inst_executed_register_spilling_mem_shared_op_write"
+        ]
+      },
+      "missing_optional_metrics": [],
+      "kernels": [
+        {
+          "launch_id": 0,
+          "backend": "flashinfer-bf16",
+          "name": "_append",
+          "grid_xyz": [
+            1,
+            2,
+            1
+          ],
+          "block_xyz": [
+            128,
+            1,
+            1
+          ],
+          "metrics": {
+            "achieved_occupancy_pct": 8.35,
+            "sm_throughput_pct": 0.16,
+            "memory_throughput_pct": 3.02,
+            "dram_throughput_pct": 0.82,
+            "dram_bytes_per_second": 2850574712.64,
+            "dram_read_bytes": 7936,
+            "dram_write_bytes": 0,
+            "registers_per_thread": 17,
+            "local_load_sectors": 0,
+            "local_store_sectors": 0,
+            "register_spill_instructions": 0,
+            "register_spill_local_read_bytes": 0,
+            "register_spill_local_write_bytes": 0,
+            "register_spill_shared_read_bytes": 0,
+            "register_spill_shared_write_bytes": 0
+          }
+        },
+        {
+          "launch_id": 1,
+          "backend": "flashinfer-bf16",
+          "name": "BatchPrefillWithPagedKVCacheKernel",
+          "grid_xyz": [
+            1,
+            1,
+            2
+          ],
+          "block_xyz": [
+            32,
+            1,
+            4
+          ],
+          "metrics": {
+            "achieved_occupancy_pct": 8.23,
+            "sm_throughput_pct": 0.61,
+            "memory_throughput_pct": 2.92,
+            "dram_throughput_pct": 2.92,
+            "dram_bytes_per_second": 10169934640.52,
+            "dram_read_bytes": 99584,
+            "dram_write_bytes": 0,
+            "registers_per_thread": 128,
+            "local_load_sectors": 0,
+            "local_store_sectors": 0,
+            "register_spill_instructions": 0,
+            "register_spill_local_read_bytes": 0,
+            "register_spill_local_write_bytes": 0,
+            "register_spill_shared_read_bytes": 0,
+            "register_spill_shared_write_bytes": 0
+          }
+        },
+        {
+          "launch_id": 2,
+          "backend": "pageturn-int8",
+          "name": "_append",
+          "grid_xyz": [
+            1,
+            2,
+            1
+          ],
+          "block_xyz": [
+            128,
+            1,
+            1
+          ],
+          "metrics": {
+            "achieved_occupancy_pct": 8.42,
+            "sm_throughput_pct": 0.17,
+            "memory_throughput_pct": 3.13,
+            "dram_throughput_pct": 0.42,
+            "dram_bytes_per_second": 1445783132.53,
+            "dram_read_bytes": 3840,
+            "dram_write_bytes": 0,
+            "registers_per_thread": 17,
+            "local_load_sectors": 0,
+            "local_store_sectors": 0,
+            "register_spill_instructions": 0,
+            "register_spill_local_read_bytes": 0,
+            "register_spill_local_write_bytes": 0,
+            "register_spill_shared_read_bytes": 0,
+            "register_spill_shared_write_bytes": 0
+          }
+        },
+        {
+          "launch_id": 3,
+          "backend": "pageturn-int8",
+          "name": "_decode_grouped",
+          "grid_xyz": [
+            8,
+            2,
+            1
+          ],
+          "block_xyz": [
+            128,
+            1,
+            1
+          ],
+          "metrics": {
+            "achieved_occupancy_pct": 8.19,
+            "sm_throughput_pct": 1.16,
+            "memory_throughput_pct": 4.01,
+            "dram_throughput_pct": 4.01,
+            "dram_bytes_per_second": 13951219512.2,
+            "dram_read_bytes": 109824,
+            "dram_write_bytes": 0,
+            "registers_per_thread": 255,
+            "local_load_sectors": 0,
+            "local_store_sectors": 0,
+            "register_spill_instructions": 0,
+            "register_spill_local_read_bytes": 0,
+            "register_spill_local_write_bytes": 0,
+            "register_spill_shared_read_bytes": 0,
+            "register_spill_shared_write_bytes": 0
+          }
+        },
+        {
+          "launch_id": 4,
+          "backend": "pageturn-int8",
+          "name": "_merge",
+          "grid_xyz": [
+            12,
+            1,
+            1
+          ],
+          "block_xyz": [
+            128,
+            1,
+            1
+          ],
+          "metrics": {
+            "achieved_occupancy_pct": 7.15,
+            "sm_throughput_pct": 2.18,
+            "memory_throughput_pct": 7.28,
+            "dram_throughput_pct": 5.25,
+            "dram_bytes_per_second": 17916666666.67,
+            "dram_read_bytes": 55040,
+            "dram_write_bytes": 0,
+            "registers_per_thread": 36,
+            "local_load_sectors": 0,
+            "local_store_sectors": 0,
+            "register_spill_instructions": 0,
+            "register_spill_local_read_bytes": 0,
+            "register_spill_local_write_bytes": 0,
+            "register_spill_shared_read_bytes": 0,
+            "register_spill_shared_write_bytes": 0
+          }
+        },
+        {
+          "launch_id": 5,
+          "backend": "pageturn-int8",
+          "name": "_pack",
+          "grid_xyz": [
+            1,
+            2,
+            2
+          ],
+          "block_xyz": [
+            128,
+            1,
+            1
+          ],
+          "metrics": {
+            "achieved_occupancy_pct": 8.29,
+            "sm_throughput_pct": 1.67,
+            "memory_throughput_pct": 4.5,
+            "dram_throughput_pct": 4.5,
+            "dram_bytes_per_second": 15700000000.0,
+            "dram_read_bytes": 126208,
+            "dram_write_bytes": 34560,
+            "registers_per_thread": 112,
+            "local_load_sectors": 0,
+            "local_store_sectors": 0,
+            "register_spill_instructions": 0,
+            "register_spill_local_read_bytes": 0,
+            "register_spill_local_write_bytes": 0,
+            "register_spill_shared_read_bytes": 0,
+            "register_spill_shared_write_bytes": 0
+          }
+        }
+      ]
+    }
+  ]
+}

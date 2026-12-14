@@ -473,7 +473,8 @@ def profiles():
 
 
 def build():
-    data = load(ROOT / "summary.json")
+    initial = RUN.name == "initial"
+    data = load((RUN if initial else ROOT) / "summary.json")
     sections = [
         "# PageTurn v1.1 measurement tables\n",
         (
@@ -491,8 +492,19 @@ def build():
         *kernels(),
         *profiles(),
     ]
-    return "\n".join(sections)
+    if initial:
+        sections[0] = "# PageTurn v1.1 first candidate measurements\n"
+        sections.insert(
+            2,
+            "This run completed the benchmarks but failed the original profiler audit. "
+            "See the [original audit](../artifacts/v1.1/initial/original-audit.json), "
+            "[recheck](../artifacts/v1.1/initial/corrected-audit.json) and "
+            "[investigation](experiments.md#checking-stack-and-local-memory).\n",
+        )
+    return "\n".join(sections).replace("../artifacts/v1.1/results/", f"../{RUN.as_posix()}/")
 
 
 if __name__ == "__main__":
     OUTPUT.write_text(build())
+    RUN = ROOT / "initial"
+    OUTPUT.with_name("results_initial_v11.md").write_text(build())

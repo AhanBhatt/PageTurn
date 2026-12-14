@@ -23,8 +23,8 @@ def read(path):
     return json.loads(path.read_text())
 
 
-def verify_summary(path, baseline=False):
-    source = ROOT / "baseline" if baseline else RESULTS / "comparison"
+def verify_summary(path, baseline=False, *, results=RESULTS):
+    source = ROOT / "baseline" if baseline else results / "comparison"
     result = summarize(source, read(Path("configs/v11.json")), baseline=baseline)
     expected = read(path)
     compare_section(result, expected)
@@ -41,6 +41,38 @@ def compare_section(result, expected):
                 if item.get(key) is not None:
                     np.testing.assert_allclose(item.pop(key), archived.pop(key), rtol=1e-12, atol=0)
             require(item == archived, f"Paired {section} mismatch")
+
+
+def verify_initial():
+    folder = ROOT / "initial"
+    files = read(folder / "checksums.json")["files"]
+    require(all(sha256(folder / name) == digest for name, digest in files.items()), "Initial evidence changed")
+    verify_summary(folder / "summary.json", results=folder)
+    require(read(folder / "original-audit.json")["invalid_checks"] == ["profiles"], "Missing initial audit")
+    require(read(folder / "corrected-audit.json")["status"] == "verified", "Initial recheck failed")
+    profiles = folder / "profiles"
+    old = read(profiles / "kernel-resources.json")["cases"]
+    new = read(profiles / "checked-usage.json")["cases"]
+    verify_resources(profiles, new)
+    for case in new.values():
+        for launch in case["launches"]:
+            del launch["cubin_resource_usage"]
+    require(old == new, "Initial cubin or resource mismatch")
+
+
+def verify_resources(profiles, resources):
+    traces = read(profiles / "timeline.json")["profiles"]
+    require(set(resources) == {r["case"] for r in traces} == checks.PROFILE_CASES, "Missing profiles")
+    for trace in traces:
+        case = trace["case"]
+        recorded = resources[case]["launches"]
+        steps = [step for step in trace["steps"] if step["backend"] == "pageturn-int8"]
+        require(len(steps) == 10, f"Incomplete trace for {case}")
+        for step in steps:
+            for actual, compiled in zip(step["launches"], recorded, strict=True):
+                require("cubin_resource_usage" in compiled, "Missing static resources")
+                require(actual["name"] == compiled["kernel"], f"Wrong kernel in {case}")
+                checks._verify_launch_resources(actual, compiled, case)
 
 
 def verify_inputs():
@@ -169,6 +201,9 @@ def verify_benchmarks():
 
 if __name__ == "__main__":
     verify_inputs()
+    verify_initial()
+    profiles = RESULTS / "profiles"
+    verify_resources(profiles, read(profiles / "kernel-resources.json")["cases"])
     verify_summary(ROOT / "baseline/summary.json", baseline=True)
     verify_summary(ROOT / "summary.json")
     verify_benchmarks()
