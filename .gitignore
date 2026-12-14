@@ -1,0 +1,13 @@
+/PageTurn_build_spec.md
+/assets/
+/artifacts/environment/pip-inspect.json
+/artifacts/runs/
+/.nltk_data/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
