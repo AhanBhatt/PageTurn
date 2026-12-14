@@ -38,6 +38,12 @@ A second [resource capture](../artifacts/v1.1/initial/profiles/checked-usage.jso
 
 A replay label also displayed a negative last page after all pages had been freed. We fixed that label and added browser assertions for released requests. We repeated the full workflow after these changes, with identical kernels, benchmarks, weights, thresholds and workload definitions. Both attempts remain available. We report each run separately to avoid selecting by outcome.
 
+### Clean replication on the corrected candidate
+
+The [final summary](../artifacts/v1.1/summary.json) shows an 8.51% reduction in complete cache time over the eight held-out trajectories. The 95% interval was 6.75–9.91% lower. The 10% target did not reproduce, including against the original two BF16 modes (9.73% lower). The full-model result was 0.96% lower with a 0.13–1.46% reduction interval. SmolLM2 took 1.83% longer on the cache and 0.86% longer on the model.
+
+The paired provenance records match except for the commit. The largest change occurred at 22,529 visible tokens. Every PageTurn round took longer on repeat. The fastest BF16 mean also increased. We have no simultaneous device telemetry for those paired rounds to attribute the change to a particular hardware state. Retuning after observing these cases would compromise the held-out test. The frozen profile remains in use.
+
 The [fresh static graph comparison](../artifacts/v1.1/results/graphs.json) again favored FlashInfer on every case. Repeating one layer can keep recently accessed KV in the device cache. Iterating over all layers reads separate physical regions and includes planning and commit costs. The combination changes the opportunity to benefit from lower storage traffic. The two measurements answer different performance questions.
 
 ## Historical v1.0 experiments

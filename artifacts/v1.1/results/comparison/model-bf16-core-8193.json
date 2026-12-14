@@ -2,98 +2,77 @@
  {
   "op": "aten::empty",
   "count": 62,
-  "self_cpu_us": 169.9480000000063,
+  "self_cpu_us": 202.28399999999473,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "Activity Buffer Request",
   "count": 1,
-  "self_cpu_us": 53.304,
+  "self_cpu_us": 54.416,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "cudaEventQuery",
   "count": 2,
-  "self_cpu_us": 11.27800000000093,
+  "self_cpu_us": 9.220999999999066,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::to",
   "count": 362,
-  "self_cpu_us": 133.88600000000653,
+  "self_cpu_us": 144.8660000000583,
   "device_us": 0.0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::lift_fresh",
   "count": 4,
-  "self_cpu_us": 2.3600000000002126,
+  "self_cpu_us": 1.5990000000006432,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::detach_",
   "count": 4,
-  "self_cpu_us": 1.8089999999997701,
+  "self_cpu_us": 1.634000000002544,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::select",
   "count": 122,
-  "self_cpu_us": 108.75899999997611,
+  "self_cpu_us": 128.1570000000468,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::as_strided",
   "count": 870,
-  "self_cpu_us": 227.94700000001453,
+  "self_cpu_us": 248.80699999993888,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::copy_",
   "count": 240,
-  "self_cpu_us": 563.3099999999918,
-  "device_us": 312.76099999997916,
+  "self_cpu_us": 632.8740000000186,
+  "device_us": 309.6949999999729,
   "type": "DeviceType.CPU"
  },
  {
   "op": "cudaStreamIsCapturing",
   "count": 8,
-  "self_cpu_us": 6.290999999998178,
+  "self_cpu_us": 5.748000000001525,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "cudaMemcpyAsync",
   "count": 6,
-  "self_cpu_us": 309.5130000000008,
-  "device_us": 0,
-  "type": "DeviceType.CPU"
- },
- {
-  "op": "aten::slice",
-  "count": 226,
-  "self_cpu_us": 122.33699999998942,
-  "device_us": 0,
-  "type": "DeviceType.CPU"
- },
- {
-  "op": "aten::_to_copy",
-  "count": 238,
-  "self_cpu_us": 262.9840000000297,
-  "device_us": 0.0,
-  "type": "DeviceType.CPU"
- },
- {
-  "op": "aten::empty_strided",
-  "count": 238,
-  "self_cpu_us": 353.88399999996454,
+  "self_cpu_us": 344.66900000000146,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
@@ -101,27 +80,48 @@
   "op": "Memcpy HtoD (Pinned -> Device)",
   "count": 4,
   "self_cpu_us": 0,
-  "device_us": 4.8990000000012515,
+  "device_us": 5.36900000000071,
   "type": "DeviceType.CUDA"
+ },
+ {
+  "op": "aten::slice",
+  "count": 226,
+  "self_cpu_us": 128.9320000000281,
+  "device_us": 0,
+  "type": "DeviceType.CPU"
+ },
+ {
+  "op": "aten::_to_copy",
+  "count": 238,
+  "self_cpu_us": 281.52599999996767,
+  "device_us": 0.0,
+  "type": "DeviceType.CPU"
+ },
+ {
+  "op": "aten::empty_strided",
+  "count": 238,
+  "self_cpu_us": 408.15899999999635,
+  "device_us": 0,
+  "type": "DeviceType.CPU"
  },
  {
   "op": "aten::unbind",
   "count": 2,
-  "self_cpu_us": 2.9570000000006758,
+  "self_cpu_us": 4.333999999993694,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "cudaEventRecordWithFlags",
   "count": 2,
-  "self_cpu_us": 8.182999999999993,
+  "self_cpu_us": 6.934999999998354,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "cudaStreamSynchronize",
   "count": 2,
-  "self_cpu_us": 2014.9740000000008,
+  "self_cpu_us": 2212.1880000000015,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
@@ -129,48 +129,41 @@
   "op": "Memcpy HtoD (Pageable -> Device)",
   "count": 2,
   "self_cpu_us": 0,
-  "device_us": 0.6440000000003465,
+  "device_us": 0.6160000000019181,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "aten::embedding",
   "count": 2,
-  "self_cpu_us": 37.352000000001226,
+  "self_cpu_us": 5.473999999996977,
   "device_us": 0.0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::index_select",
   "count": 2,
-  "self_cpu_us": 37.592000000001235,
-  "device_us": 2.6990000000021155,
+  "self_cpu_us": 26.157000000002654,
+  "device_us": 2.9339999999995143,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::resize_",
   "count": 2,
-  "self_cpu_us": 11.176000000003,
+  "self_cpu_us": 6.998999999998546,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "cudaLaunchKernel",
   "count": 2110,
-  "self_cpu_us": 8659.913999999953,
+  "self_cpu_us": 9384.195999999916,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::unsqueeze",
   "count": 120,
-  "self_cpu_us": 53.316999999985455,
-  "device_us": 0,
-  "type": "DeviceType.CPU"
- },
- {
-  "op": "aten::expand",
-  "count": 6,
-  "self_cpu_us": 6.777000000007661,
+  "self_cpu_us": 56.76599999998598,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
@@ -178,13 +171,20 @@
   "op": "void at::native::(anonymous namespace)::indexSelectSmallIndex<c10::BFloat16, long, unsigned int, 2, 2, -2>(at::cuda::detail::TensorInfo<c10::BFloat16, unsigned int>, at::cuda::detail::TensorInfo<c10::BFloat16 const, unsigned int>, at::cuda::detail::TensorInfo<long const, unsigned int>, int, int, unsigned int, long)",
   "count": 2,
   "self_cpu_us": 0,
-  "device_us": 2.6990000000021155,
+  "device_us": 2.9339999999995143,
   "type": "DeviceType.CUDA"
+ },
+ {
+  "op": "aten::expand",
+  "count": 6,
+  "self_cpu_us": 5.26299999999344,
+  "device_us": 0,
+  "type": "DeviceType.CPU"
  },
  {
   "op": "aten::matmul",
   "count": 228,
-  "self_cpu_us": 147.77900000000636,
+  "self_cpu_us": 150.76800000001026,
   "device_us": 0.0,
   "type": "DeviceType.CPU"
  },
@@ -192,265 +192,265 @@
   "op": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
   "count": 116,
   "self_cpu_us": 0,
-  "device_us": 212.2119999999793,
+  "device_us": 210.6309999999737,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "aten::reshape",
   "count": 4,
-  "self_cpu_us": 3.2510000000032733,
+  "self_cpu_us": 2.6270000000055234,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::view",
   "count": 228,
-  "self_cpu_us": 63.94699999999693,
+  "self_cpu_us": 87.50300000001403,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::bmm",
   "count": 2,
-  "self_cpu_us": 67.39299999999855,
-  "device_us": 1.9939999999994598,
+  "self_cpu_us": 51.0640000000019,
+  "device_us": 1.9950000000008004,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::_unsafe_view",
   "count": 2,
-  "self_cpu_us": 1.4970000000006394,
+  "self_cpu_us": 1.5070000000002892,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::transpose",
   "count": 396,
-  "self_cpu_us": 215.08400000001154,
+  "self_cpu_us": 216.66500000007102,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::cat",
   "count": 114,
-  "self_cpu_us": 413.8679999999931,
-  "device_us": 138.13499999999965,
+  "self_cpu_us": 520.1199999999975,
+  "device_us": 137.43700000000933,
   "type": "DeviceType.CPU"
  },
  {
   "op": "void gemmk1_kernel<int, float, 256, 5, true, false, false, false, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float>, float, 0>(cublasGemmk1Params<float, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float>, float, biasType<cublasGemvTensorStridedBatched<float>::value_type, float>::type>)",
   "count": 2,
   "self_cpu_us": 0,
-  "device_us": 1.9939999999994598,
+  "device_us": 1.9950000000008004,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "aten::cos",
   "count": 2,
-  "self_cpu_us": 22.712000000001467,
-  "device_us": 2.259000000000242,
-  "type": "DeviceType.CPU"
- },
- {
-  "op": "aten::mul",
-  "count": 512,
-  "self_cpu_us": 1413.0920000000442,
-  "device_us": 574.8780000000297,
+  "self_cpu_us": 13.318000000000666,
+  "device_us": 2.2289999999979955,
   "type": "DeviceType.CPU"
  },
  {
   "op": "void at::native::(anonymous namespace)::CatArrayBatchedCopy_vectorized<at::native::(anonymous namespace)::OpaqueType<4u>, unsigned int, 3, 128, 1, 16, 4>(char*, at::native::(anonymous namespace)::CatArrInputTensorMetadata<at::native::(anonymous namespace)::OpaqueType<4u>, unsigned int, 128, 1>, at::native::(anonymous namespace)::TensorSizeStride<unsigned int, 4u>, int, unsigned int)",
   "count": 2,
   "self_cpu_us": 0,
-  "device_us": 1.730999999998744,
+  "device_us": 1.672000000002413,
   "type": "DeviceType.CUDA"
  },
  {
-  "op": "aten::sin",
-  "count": 2,
-  "self_cpu_us": 11.414999999995985,
-  "device_us": 2.229000000001406,
+  "op": "aten::mul",
+  "count": 512,
+  "self_cpu_us": 1652.1150000000684,
+  "device_us": 569.7969999999576,
   "type": "DeviceType.CPU"
  },
  {
   "op": "void at::native::vectorized_elementwise_kernel<4, at::native::cos_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul> >(int, at::native::cos_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>)",
   "count": 2,
   "self_cpu_us": 0,
-  "device_us": 2.259000000000242,
+  "device_us": 2.2289999999979955,
   "type": "DeviceType.CUDA"
+ },
+ {
+  "op": "aten::sin",
+  "count": 2,
+  "self_cpu_us": 10.177000000001954,
+  "device_us": 2.1999999999977717,
+  "type": "DeviceType.CPU"
  },
  {
   "op": "void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> >, std::array<char*, 2ul>)",
   "count": 4,
   "self_cpu_us": 0,
-  "device_us": 3.05100000000175,
+  "device_us": 3.022999999997978,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "void at::native::vectorized_elementwise_kernel<4, at::native::sin_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul> >(int, at::native::sin_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>)",
   "count": 2,
   "self_cpu_us": 0,
-  "device_us": 2.229000000001406,
+  "device_us": 2.1999999999977717,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(float)#1}, std::array<char*, 2ul> >(int, at::native::bfloat16_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(float)#1}, std::array<char*, 2ul>)",
   "count": 118,
   "self_cpu_us": 0,
-  "device_us": 95.00599999999827,
+  "device_us": 93.07899999999654,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "aten::pow",
   "count": 114,
-  "self_cpu_us": 435.03200000001107,
-  "device_us": 97.03299999998853,
+  "self_cpu_us": 483.04299999999466,
+  "device_us": 94.25000000001046,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::result_type",
   "count": 114,
-  "self_cpu_us": 16.782999999997628,
+  "self_cpu_us": 20.62900000002162,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::mean",
   "count": 114,
-  "self_cpu_us": 502.70100000002185,
-  "device_us": 174.51699999999437,
-  "type": "DeviceType.CPU"
- },
- {
-  "op": "aten::add",
-  "count": 338,
-  "self_cpu_us": 972.4549999999533,
-  "device_us": 287.6020000000103,
+  "self_cpu_us": 563.4499999999874,
+  "device_us": 171.58500000002846,
   "type": "DeviceType.CPU"
  },
  {
   "op": "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::pow_tensor_scalar_kernel_impl<float, float>(at::TensorIteratorBase&, float)::{lambda(float)#1}, std::array<char*, 2ul> >(int, at::native::(anonymous namespace)::pow_tensor_scalar_kernel_impl<float, float>(at::TensorIteratorBase&, float)::{lambda(float)#1}, std::array<char*, 2ul>)",
   "count": 114,
   "self_cpu_us": 0,
-  "device_us": 97.03299999998853,
+  "device_us": 94.25000000001046,
   "type": "DeviceType.CUDA"
+ },
+ {
+  "op": "aten::add",
+  "count": 338,
+  "self_cpu_us": 1105.8999999999935,
+  "device_us": 282.87900000001605,
+  "type": "DeviceType.CPU"
  },
  {
   "op": "aten::rsqrt",
   "count": 114,
-  "self_cpu_us": 294.1700000000037,
-  "device_us": 99.94199999999978,
+  "self_cpu_us": 346.3410000000333,
+  "device_us": 97.19099999996433,
   "type": "DeviceType.CPU"
  },
  {
   "op": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, 4> >(at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, 4>)",
   "count": 114,
   "self_cpu_us": 0,
-  "device_us": 174.51699999999437,
+  "device_us": 171.58500000002846,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctorOnSelf_add<float>, std::array<char*, 2ul> >(int, at::native::CUDAFunctorOnSelf_add<float>, std::array<char*, 2ul>)",
   "count": 114,
   "self_cpu_us": 0,
-  "device_us": 99.88900000000899,
+  "device_us": 98.00200000000518,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "void at::native::vectorized_elementwise_kernel<4, at::native::rsqrt_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul> >(int, at::native::rsqrt_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>)",
   "count": 114,
   "self_cpu_us": 0,
-  "device_us": 99.94199999999978,
+  "device_us": 97.19099999996433,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1})",
   "count": 114,
   "self_cpu_us": 0,
-  "device_us": 110.08899999998539,
+  "device_us": 108.91400000000317,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "aten::linear",
   "count": 394,
-  "self_cpu_us": 342.2769999999639,
+  "self_cpu_us": 357.6260000000518,
   "device_us": 0.0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::t",
   "count": 394,
-  "self_cpu_us": 152.12499999999818,
+  "self_cpu_us": 153.1869999999103,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::addmm",
   "count": 168,
-  "self_cpu_us": 1154.038999999991,
-  "device_us": 1224.370000000005,
+  "self_cpu_us": 1241.832999999971,
+  "device_us": 1225.6620000000144,
   "type": "DeviceType.CPU"
  },
  {
   "op": "void at::native::vectorized_elementwise_kernel<4, at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> >, std::array<char*, 3ul> >(int, at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> >, std::array<char*, 3ul>)",
   "count": 170,
   "self_cpu_us": 0,
-  "device_us": 202.7920000000247,
+  "device_us": 200.7489999999632,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16, __nv_bfloat16, float, false, true, true, false, 6, false, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<__nv_bfloat16 const>, cublasGemvTensorStridedBatched<__nv_bfloat16 const>, cublasGemvTensorStridedBatched<__nv_bfloat16>, float> >(cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<__nv_bfloat16 const>, cublasGemvTensorStridedBatched<__nv_bfloat16 const>, cublasGemvTensorStridedBatched<__nv_bfloat16>, float>)",
   "count": 226,
   "self_cpu_us": 0,
-  "device_us": 12433.312000000016,
+  "device_us": 12436.923000000013,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16, __nv_bfloat16, float, false, true, true, false, 7, false, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<__nv_bfloat16 const>, cublasGemvTensorStridedBatched<__nv_bfloat16 const>, cublasGemvTensorStridedBatched<__nv_bfloat16>, float> >(cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<__nv_bfloat16 const>, cublasGemvTensorStridedBatched<__nv_bfloat16 const>, cublasGemvTensorStridedBatched<__nv_bfloat16>, float>)",
   "count": 168,
   "self_cpu_us": 0,
-  "device_us": 4380.469999999993,
+  "device_us": 4375.834000000003,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "aten::neg",
   "count": 112,
-  "self_cpu_us": 327.514000000019,
-  "device_us": 122.79499999999257,
+  "self_cpu_us": 359.78899999996634,
+  "device_us": 121.79000000001679,
   "type": "DeviceType.CPU"
  },
  {
   "op": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1})",
   "count": 224,
   "self_cpu_us": 0,
-  "device_us": 258.9460000000179,
+  "device_us": 257.1109999999933,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::neg_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#9}::operator()() const::{lambda(c10::BFloat16)#1}>(at::TensorIteratorBase&, at::native::neg_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#9}::operator()() const::{lambda(c10::BFloat16)#1} const&)::{lambda(int)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::neg_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#9}::operator()() const::{lambda(c10::BFloat16)#1}>(at::TensorIteratorBase&, at::native::neg_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#9}::operator()() const::{lambda(c10::BFloat16)#1} const&)::{lambda(int)#1})",
   "count": 112,
   "self_cpu_us": 0,
-  "device_us": 122.79499999999257,
+  "device_us": 121.79000000001679,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymous namespace)::OpaqueType<2u>, unsigned int, 3, 64, 64>(at::native::(anonymous namespace)::OpaqueType<2u>*, at::native::(anonymous namespace)::CatArrInputTensorMetadata<at::native::(anonymous namespace)::OpaqueType<2u>, unsigned int, 64, 64>, at::native::(anonymous namespace)::TensorSizeStride<unsigned int, 4u>, int, unsigned int)",
   "count": 112,
   "self_cpu_us": 0,
-  "device_us": 136.4040000000009,
+  "device_us": 135.76500000000692,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul>)",
   "count": 224,
   "self_cpu_us": 0,
-  "device_us": 187.71300000000133,
+  "device_us": 184.87700000001087,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "cuLaunchKernelEx",
   "count": 56,
-  "self_cpu_us": 271.2650000000083,
+  "self_cpu_us": 321.0829999999987,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
@@ -458,34 +458,34 @@
   "op": "_append",
   "count": 56,
   "self_cpu_us": 0,
-  "device_us": 39.836999999984755,
+  "device_us": 38.27999999999065,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "cudaDeviceGetAttribute",
   "count": 168,
-  "self_cpu_us": 32.19100000000003,
+  "self_cpu_us": 36.605000000013206,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "cudaFuncSetAttribute",
   "count": 112,
-  "self_cpu_us": 92.73899999998252,
+  "self_cpu_us": 116.83400000000097,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "cudaLaunchKernelExC",
   "count": 112,
-  "self_cpu_us": 543.4549999999897,
+  "self_cpu_us": 615.3189999999845,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "cudaOccupancyMaxActiveBlocksPerMultiprocessorWithFlags",
   "count": 56,
-  "self_cpu_us": 40.63700000001495,
+  "self_cpu_us": 45.064999999993006,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
@@ -493,41 +493,41 @@
   "op": "void flashinfer::BatchDecodeWithPagedKVCacheKernel<(flashinfer::PosEncodingMode)0, 2u, 1u, 8u, 16u, 6u, 1u, flashinfer::DefaultAttention<false, false, false, false>, Params>(Params)",
   "count": 56,
   "self_cpu_us": 0,
-  "device_us": 1372.8339999999848,
+  "device_us": 1380.808999999998,
   "type": "DeviceType.CUDA"
- },
- {
-  "op": "aten::mm",
-  "count": 226,
-  "self_cpu_us": 1382.315000000001,
-  "device_us": 15589.412000000004,
-  "type": "DeviceType.CPU"
  },
  {
   "op": "void flashinfer::PersistentVariableLengthMergeStatesKernel<8u, 16u, 8u, 4u, __nv_bfloat16, __nv_bfloat16, int>(__nv_bfloat16*, float*, int*, __nv_bfloat16*, float*, unsigned int, unsigned int*, unsigned int)",
   "count": 56,
   "self_cpu_us": 0,
-  "device_us": 129.7670000000112,
+  "device_us": 129.45899999999233,
   "type": "DeviceType.CUDA"
+ },
+ {
+  "op": "aten::mm",
+  "count": 226,
+  "self_cpu_us": 1493.4799999999923,
+  "device_us": 15587.095000000001,
+  "type": "DeviceType.CPU"
  },
  {
   "op": "aten::silu",
   "count": 56,
-  "self_cpu_us": 179.18199999999797,
-  "device_us": 70.01900000001683,
+  "self_cpu_us": 200.8130000000083,
+  "device_us": 69.58299999999008,
   "type": "DeviceType.CPU"
  },
  {
   "op": "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::silu_kernel(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#6}::operator()() const::{lambda(c10::BFloat16)#1}, std::array<char*, 2ul> >(int, at::native::(anonymous namespace)::silu_kernel(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#6}::operator()() const::{lambda(c10::BFloat16)#1}, std::array<char*, 2ul>)",
   "count": 56,
   "self_cpu_us": 0,
-  "device_us": 70.01900000001683,
+  "device_us": 69.58299999999008,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "cudaDeviceSynchronize",
   "count": 2,
-  "self_cpu_us": 2606.487999999994,
+  "self_cpu_us": 1544.813000000002,
   "device_us": 0,
   "type": "DeviceType.CPU"
  }

@@ -2,91 +2,91 @@
  {
   "op": "aten::empty",
   "count": 5,
-  "self_cpu_us": 40.84200000000045,
+  "self_cpu_us": 44.60500000000029,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "Activity Buffer Request",
   "count": 1,
-  "self_cpu_us": 78.11999999999999,
+  "self_cpu_us": 50.173000000000016,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "cudaEventQuery",
-  "count": 5,
-  "self_cpu_us": 8.25599999999858,
+  "count": 6,
+  "self_cpu_us": 7.015999999999821,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::to",
   "count": 5,
-  "self_cpu_us": 1.3230000000006328,
+  "self_cpu_us": 1.0660000000000878,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::lift_fresh",
   "count": 5,
-  "self_cpu_us": 0.8070000000004427,
+  "self_cpu_us": 0.7710000000006119,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::detach_",
   "count": 5,
-  "self_cpu_us": 0.5419999999986373,
+  "self_cpu_us": 0.5319999999998117,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::is_pinned",
   "count": 8,
-  "self_cpu_us": 15.032999999999817,
+  "self_cpu_us": 14.005999999999801,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "cudaPointerGetAttributes",
   "count": 8,
-  "self_cpu_us": 7.982000000001051,
+  "self_cpu_us": 7.4849999999998715,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::copy_",
   "count": 11,
-  "self_cpu_us": 36.89000000000141,
-  "device_us": 5.12900000000036,
+  "self_cpu_us": 32.85799999999938,
+  "device_us": 4.371000000000777,
   "type": "DeviceType.CPU"
  },
  {
   "op": "cudaStreamIsCapturing",
   "count": 10,
-  "self_cpu_us": 4.198999999998819,
+  "self_cpu_us": 3.857000000001051,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "cudaMemcpyAsync",
   "count": 5,
-  "self_cpu_us": 265.28300000000036,
+  "self_cpu_us": 238.23500000000047,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::fill_",
   "count": 4,
-  "self_cpu_us": 17.8449999999998,
-  "device_us": 6.447000000000003,
+  "self_cpu_us": 15.465999999998814,
+  "device_us": 3.256000000000597,
   "type": "DeviceType.CPU"
  },
  {
   "op": "cudaLaunchKernel",
   "count": 4,
-  "self_cpu_us": 59.062000000000296,
+  "self_cpu_us": 38.76600000000059,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
@@ -94,27 +94,27 @@
   "op": "Memcpy HtoD (Pinned -> Device)",
   "count": 5,
   "self_cpu_us": 0,
-  "device_us": 5.12900000000036,
+  "device_us": 4.371000000000777,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "aten::slice",
   "count": 13,
-  "self_cpu_us": 10.724999999999568,
+  "self_cpu_us": 9.801999999998145,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::as_strided",
   "count": 18,
-  "self_cpu_us": 7.009999999999877,
+  "self_cpu_us": 5.500999999999976,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "cudaEventRecordWithFlags",
   "count": 5,
-  "self_cpu_us": 30.372999999999934,
+  "self_cpu_us": 5.180999999999983,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
@@ -122,34 +122,34 @@
   "op": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1ul> >(int, at::native::FillFunctor<int>, std::array<char*, 1ul>)",
   "count": 4,
   "self_cpu_us": 0,
-  "device_us": 6.447000000000003,
+  "device_us": 3.256000000000597,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "aten::view",
   "count": 2,
-  "self_cpu_us": 1.891999999999939,
+  "self_cpu_us": 2.0110000000002515,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "cuLaunchKernelEx",
   "count": 196,
-  "self_cpu_us": 981.9999999999989,
+  "self_cpu_us": 872.9279999999973,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::empty_like",
   "count": 56,
-  "self_cpu_us": 56.214999999996735,
+  "self_cpu_us": 34.586999999998625,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::empty_strided",
   "count": 56,
-  "self_cpu_us": 122.39700000000107,
+  "self_cpu_us": 111.03399999999976,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
@@ -157,55 +157,55 @@
   "op": "_append",
   "count": 56,
   "self_cpu_us": 0,
-  "device_us": 51.77899999999761,
+  "device_us": 51.37200000000041,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "_decode_grouped",
   "count": 56,
   "self_cpu_us": 0,
-  "device_us": 2111.577000000003,
+  "device_us": 1896.614000000001,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "_merge",
   "count": 56,
   "self_cpu_us": 0,
-  "device_us": 93.29800000000398,
+  "device_us": 95.34799999999984,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "aten::select",
   "count": 5,
-  "self_cpu_us": 5.326000000000477,
+  "self_cpu_us": 6.152999999999338,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::pin_memory",
   "count": 3,
-  "self_cpu_us": 2.7560000000012224,
+  "self_cpu_us": 3.105000000000473,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::_pin_memory",
   "count": 3,
-  "self_cpu_us": 10.266999999999825,
+  "self_cpu_us": 10.525999999998476,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::set_",
   "count": 3,
-  "self_cpu_us": 3.01299999999992,
+  "self_cpu_us": 2.7180000000007567,
   "device_us": 0,
   "type": "DeviceType.CPU"
  },
  {
   "op": "aten::zero_",
   "count": 2,
-  "self_cpu_us": 4.316000000000258,
+  "self_cpu_us": 2.5910000000012587,
   "device_us": 0.0,
   "type": "DeviceType.CPU"
  },
@@ -213,13 +213,13 @@
   "op": "_pack",
   "count": 28,
   "self_cpu_us": 0,
-  "device_us": 100.88299999999845,
+  "device_us": 103.29800000000023,
   "type": "DeviceType.CUDA"
  },
  {
   "op": "cudaDeviceSynchronize",
   "count": 2,
-  "self_cpu_us": 39.30799999999999,
+  "self_cpu_us": 5.9409999999998035,
   "device_us": 0,
   "type": "DeviceType.CPU"
  }
