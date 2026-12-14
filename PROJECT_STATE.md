@@ -264,3 +264,12 @@ item depends on those outcomes. Fixed batches of 1, 2, 4 or 8 requests,
 one model geometry, one stream and one GPU define the supported scope.
 Continuous scheduling, shared prefixes, CPU offload, INT4, CUDA Graphs and
 production engine integration remain outside v1. See [limitations](docs/limitations.md).
+
+## Follow-up verification
+
+Commit `5ea9ef1` adds CPU CI with the locked CPU-only PyTorch environment,
+lint, the complete CPU suite and the release evidence audit. GitHub
+recognized the workflow and rejected its first hosted job before assigning
+a runner. The job annotation cited failed payments or a spending limit.
+See the [first workflow run](https://github.com/AhanBhatt/PageTurn/actions/runs/49216650571)
+and the [local equivalents](scripts/reproduction.md#cpu-ci-and-local-gpu-validation).

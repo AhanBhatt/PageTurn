@@ -118,6 +118,42 @@ source scripts/activate.sh
 pageturn demo --port 8000
 ```
 
+## CPU CI and local GPU validation
+
+The [CPU validation workflow](../.github/workflows/cpu.yml) runs on
+pushes, pull requests, and manual dispatch. It uses Linux x86_64,
+Python 3.12 and the CPU-only PyTorch wheel. The install constrains the
+other required packages to the GPU environment's lock. It lints the
+code, runs all CPU tests, and validates the committed evidence without
+a checkpoint or CUDA. Include the pinned RULER submodule when checking
+out the project.
+
+Run the same checks locally in a dedicated Python 3.12 environment:
+
+```bash
+git submodule update --init third_party/RULER
+python3.12 -m venv "$HOME/.venvs/pageturn-cpu"
+source "$HOME/.venvs/pageturn-cpu/bin/activate"
+bash scripts/bootstrap_cpu.sh
+CUDA_VISIBLE_DEVICES="" python -m ruff check src scripts tests
+CUDA_VISIBLE_DEVICES="" python -m pytest -q tests/cpu
+python -m pageturn.verify_release --results artifacts/evidence
+```
+
+For GPU validation, use the separate WSL environment from
+`scripts/bootstrap.sh`. On the target GPU, download the pinned assets,
+run the doctor, prepare the performance inputs, and run both the GPU
+suite and focused Compute Sanitizer checks.
+
+```bash
+source scripts/activate.sh
+pageturn assets download
+pageturn doctor
+pageturn data prepare --suite development
+pageturn test --suite gpu
+bash scripts/check_cuda_sanitizer.sh
+```
+
 ## Propose a new asset lock
 
 An ordinary download uses the committed full revisions. To resolve

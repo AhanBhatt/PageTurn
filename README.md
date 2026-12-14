@@ -112,6 +112,8 @@ bash scripts/reproduce_release.sh --reuse-env --preserve-dispatch --include-fp8
 
 For a CPU-only check of the published measurements, run `python -m pageturn.verify_release --results artifacts/evidence`. The [recorded audit](artifacts/evidence/audit.json) reports `verified` with no missing or invalid checks. It reconciles 220 traced launches with 22 launches profiled for hardware counters across the four workloads. At batch 1 and 8,191 visible tokens, PageTurn attention read 4.25 MiB from DRAM versus 8.03 MiB for FlashInfer. The [measured counters](docs/technical_report.md#measured-hardware-counters) show zero executed register spills in these captures. Reduced traffic alone did not deliver lower latency.
 
+The repository includes a CPU-only GitHub Actions workflow for lint, tests and the release evidence audit. The same commands run locally in an isolated Python 3.12 environment. See [CPU CI and local GPU validation](scripts/reproduction.md#cpu-ci-and-local-gpu-validation).
+
 See the [reproduction guide](scripts/reproduction.md) for profiler requirements, output paths, strict cross-kernel checks, and optional retuning. Each invocation of the CLI prints a run directory with a manifest, raw JSONL, a CSV summary, a failure log and a Markdown report. The [offline audit](src/pageturn/verify_release.py) checks test coverage, timing rounds, seals, quality denominators and confidence intervals. Downloaded weights, raw datasets and temporary results stay outside Git.
 
 Original code is licensed under [Apache 2.0](LICENSE). See [third-party notices](THIRD_PARTY.md) and the [original design specification](docs/build_spec.md). Continuous batching, shared prefixes, offload, weight quantization and production-engine integration are outside v1.
