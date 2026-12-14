@@ -1,3 +1,7 @@
 * text=auto
 *.sh text eol=lf
 docs/build_spec.md -text
+*.csv text eol=crlf
+*.mp4 binary
+*.ncu-rep binary
+*.nsys-rep binary
