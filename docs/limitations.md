@@ -63,3 +63,22 @@ those missing-provider warnings. The [lock check](../scripts/check_environment.p
 verifies all required pins and allows only those exact omissions.
 The locked Starlette test client also emits a deprecation warning for
 its current HTTP client interface. Runtime services bind only to loopback.
+
+## Profiling on this Windows host
+
+Nsight Systems captured the four prescribed cases. The
+[timeline analysis](../artifacts/evidence/profiles/timeline.json)
+pairs each kernel with its launch and NVTX range. The capture command
+discards process environment variables. Original command paths in
+`profile.json` refer to the collection folder. The archived logs,
+reports and SQLite databases sit beside the manifest.
+
+All four Nsight Compute invocations returned
+[`ERR_NVGPUCTRPERM`](https://developer.nvidia.com/ERR_NVGPUCTRPERM).
+WSL uses the Windows driver's [counter access settings](https://docs.nvidia.com/nsight-compute/ReleaseNotes/index.html#system-requirements).
+Those settings were unchanged. The [CUDA resource measurements](../artifacts/evidence/profiles/kernel-resources.json)
+report compiled register, shared and local storage, grid dimensions and
+a theoretical occupancy ceiling. They cannot determine achieved SM
+occupancy, measured DRAM traffic or the number of executed spills.
+The [reproduction guide](../scripts/reproduction.md) distinguishes the
+strict audit from the explicit counter-denial option.

@@ -4,6 +4,8 @@ PageTurn is a single-GPU implementation of **paged attention over a mixed INT8 a
 
 A 512 MiB cache budget admitted **four requests with PageTurn and two with FlashInfer BF16** on an RTX 5070 Laptop GPU. Each request reserved 8,192 input tokens and 256 outputs. At these different batch sizes, the median step took 23.25 ms and 19.16 ms respectively. The result establishes a capacity benefit. At equal batch sizes, PageTurn was slower at every tested 8K shape.
 
+[Watch the 102-second demo](artifacts/demo/PageTurn-v1-demo.mp4) · [Captions](artifacts/demo/PageTurn-v1-demo.srt) · [Technical report](docs/technical_report.md) · [Verification record](PROJECT_STATE.md)
+
 ![One decode step at the page boundary](docs/architecture.svg)
 
 ## How it works
@@ -39,7 +41,7 @@ The environment and compiler caches live in WSL. The source of truth for this in
 
 ## Measurements
 
-[Current verification record and remaining checks](PROJECT_STATE.md)
+The [technical report](docs/technical_report.md) includes all 13 integrated cases, 466 isolated cases, five ablations, paired quality intervals, and four [Nsight Systems captures](artifacts/evidence/profiles). PageTurn won 19 isolated attention comparisons and zero comparisons including append and any required seal. The [experiment log](docs/experiments.md) explains the dispatch choices.
 
 | Experiment | FlashInfer BF16 | PageTurn INT8 |
 | --- | ---: | ---: |
@@ -105,8 +107,10 @@ pageturn data prepare --suite release
 pageturn test --suite cpu
 pageturn test --suite gpu
 bash scripts/reproduce_release.sh --dry-run
-bash scripts/reproduce_release.sh --reuse-env --preserve-dispatch --include-fp8
+bash scripts/reproduce_release.sh --reuse-env --preserve-dispatch --include-fp8 --allow-counter-denial
 ```
+
+For a CPU-only check of the published measurements, run `python -m pageturn.verify_release --results artifacts/evidence --allow-counter-denial`. The [recorded audit](artifacts/evidence/audit.json) reports `verified_with_limitations`. This Windows driver denied GPU hardware counters in all four Nsight Compute runs. The flag requires the recorded permission errors, four validated timelines and matching compiled kernel resources. Omit it to require hardware-counter captures. Achieved SM occupancy and memory traffic remain unmeasured.
 
 See the [reproduction guide](scripts/reproduction.md) for profiler requirements, output paths, strict cross-kernel checks, and optional retuning. Each invocation of the CLI prints a run directory with a manifest, raw JSONL, a CSV summary, a failure log and a Markdown report. The [offline audit](src/pageturn/verify_release.py) checks test coverage, timing rounds, seals, quality denominators and confidence intervals. Downloaded weights, raw datasets and temporary results stay outside Git.
 

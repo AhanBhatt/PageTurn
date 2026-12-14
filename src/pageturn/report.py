@@ -60,6 +60,37 @@ def _ms(row, field):
     return f"{float(row[field]):,.2f}" if row.get(field) else "—"
 
 
+def _findings(runs):
+    if not {"bench-capacity", "bench-decode"} <= runs.keys():
+        return []
+    capacity = {
+        row["backend"]: row["admitted"] for row in _csv(runs["bench-capacity"][0] / "summary.csv")
+        if row["status"] == "ok"
+    }
+    pairs = defaultdict(dict)
+    for row in _csv(runs["bench-decode"][0] / "summary.csv"):
+        if row["status"] == "ok":
+            pairs[row["case_id"]][row["backend"]] = row
+    focus = pairs.get("b1_p8192", {})
+    if not {INT8, BF16} <= capacity.keys() & focus.keys():
+        return []
+    before, after = focus[BF16], focus[INT8]
+    complete = [pair for pair in pairs.values() if {INT8, BF16} <= pair.keys()]
+    faster = sum(float(p[INT8]["median_step_ms"]) < float(p[BF16]["median_step_ms"]) for p in complete)
+    return [
+        (
+            f"**At a 512 MiB cache budget, PageTurn admitted {capacity[INT8]} requests and "
+            f"FlashInfer BF16 admitted {capacity[BF16]}.** Each request used 8,192 prompt tokens and "
+            "256 outputs. With one request on each backend, live KV at the last input went from "
+            f"{_mib(before, 'live_cache_bytes')} to {_mib(after, 'live_cache_bytes')} MiB. "
+            f"The median decode step went from {_ms(before, 'median_step_ms')} to "
+            f"{_ms(after, 'median_step_ms')} ms. Across all {len(complete)} matched shapes, "
+            f"PageTurn had a lower median step time in {faster}. "
+            "Use the admission result to size the cache and the matched timings to compare latency."
+        ),
+    ]
+
+
 def _capacity(folder):
     rows = _csv(folder / "summary.csv")
     values = []
@@ -334,6 +365,12 @@ def _kernels(folder):
             "non-split default outside the tuned batch or length table."
         ),
         _table(["Suite", "Cases", "Attention", "Wins", "Combined", "Wins", "Fallback"], summary),
+        (
+            f"PageTurn won {sum(row[3] for row in summary)} attention-only comparisons and "
+            f"{sum(row[5] for row in summary)} combined comparisons. The combined timing includes "
+            "the append and, at boundaries, a separate packing launch. The explicit FP32 path also "
+            "writes expanded K and V to global memory before attention."
+        ),
         "### Ablations in microseconds",
         (
             "Random page order, seed 101, hot working set. Each row shows absolute medians. "
@@ -539,6 +576,204 @@ def _link(path, output):
     return Path(os.path.relpath(path.resolve(), output.parent.resolve())).as_posix().replace(" ", "%20")
 
 
+def _profile_manifest(root):
+    directory = root / "profiles"
+    candidates = [path for path in (directory / "profile.json", *directory.glob("*/profile.json")) if path.is_file()]
+    return max(
+        candidates,
+        key=lambda path: (
+            (path.parent / "timeline.json").is_file(),
+            (path.parent / "kernel-resources.json").is_file(),
+            path.parent.name == "publication",
+            path.stat().st_mtime_ns,
+        ),
+        default=None,
+    )
+
+
+def _profile_value(value, spec=".2f"):
+    return format(value, spec) if value is not None else "—"
+
+
+def _profile_timeline(traces):
+    values, host = [], []
+    for trace in traces:
+        meta = trace["metadata"]
+        timing = {
+            (row["backend"], row["name"]): row["device_time"]["median_us"]
+            for row in trace["per_kernel"]
+        }
+
+        def device(backend, name, timing=timing):
+            return _profile_value(timing.get((backend, name)))
+
+        values.append(
+            [
+                meta["batch"], f"{meta['length']:,}", trace["validation"]["paired_steps"], trace["launch_count"],
+                _profile_value(trace["device_timeline"]["traced_kernel_busy_fraction"], ".1%"),
+                device(BF16, "BatchPrefillWithPagedKVCacheKernel"),
+                device(BF16, "PersistentVariableLengthMergeStatesKernel"),
+                device(INT8, "_decode_paged"), device(INT8, "_merge"), device(INT8, "_pack"),
+            ]
+        )
+        for backend, summary in trace["host_summary_by_backend"].items():
+            host.append(
+                [
+                    meta["batch"], f"{meta['length']:,}", backend,
+                    *(
+                        _profile_value((summary.get(key) or {}).get("median_us"))
+                        for key in ("nvtx_submit_wall", "cuda_launch_api_union_wall", "between_launch_api_gap")
+                    ),
+                ]
+            )
+    return [
+        (
+            "Nsight Systems captures warmed, isolated cache steps in a single stream. Device times are "
+            "medians per kernel launch. Merge appears separately when the backend launches one. "
+            "Timeline busy is the union of traced kernel intervals divided by the span from the first "
+            "kernel start to the last kernel end, across both backends. Achieved SM occupancy measures "
+            "resident warps and requires separate evidence."
+        ),
+        _table(
+            [
+                "B", "Visible", "Step pairs", "Launches", "Timeline busy", "FI attention µs", "FI merge µs",
+                "PT attention µs", "PT merge µs", "PT seal µs",
+            ],
+            values,
+        ),
+        "### Host submission",
+        (
+            "NVTX ranges enclose host submission. API wall time combines the traced CUDA launch calls in "
+            "one step. The gap column is the interval from one launch call's return to the next call's "
+            "start in that step. These measurements include profiling overhead and other host work."
+        ),
+        _table(["B", "Visible", "Backend", "NVTX wall µs", "Launch API wall µs", "Between launches µs"], host),
+    ]
+
+
+def _profile_resources(resources):
+    cases = resources.get("cases", {})
+    if not cases:
+        return []
+    names = {"_append": "Append", "_decode_paged": "Attention", "_merge": "Merge", "_pack": "Seal pack"}
+    fields = (
+        "threads_per_block", "registers_per_thread", "dynamic_shared_bytes_per_block", "local_bytes_per_thread",
+        "max_resident_blocks_per_sm", "theoretical_occupancy",
+    )
+    grouped = defaultdict(set)
+    for case in cases.values():
+        for launch in case["launches"]:
+            grouped[launch["kernel"], *(launch.get(key) for key in fields)].add(launch["blocks"])
+    values = [
+        [
+            names.get(kernel, kernel), ", ".join(f"{block:,}" for block in sorted(blocks)),
+            threads, registers, shared, local, resident, _profile_value(occupancy, ".1%"),
+        ]
+        for (kernel, threads, registers, shared, local, resident, occupancy), blocks in grouped.items()
+    ]
+    parts = [
+        "### Triton launch resources",
+        (
+            "CUDA driver occupancy queries give the per-SM ceiling under the recorded block shape "
+            "and compiled resources. A grid with fewer blocks than SMs also has a grid-level limit. "
+            "Local bytes are compiled per-thread allocation. The JSON includes static local load/store "
+            "instruction counts and cubin hashes."
+        ),
+        _table(
+            [
+                "Kernel", "Grid blocks observed", "Threads/block", "Registers/thread", "Dynamic shared B/block",
+                "Local B/thread", "Resident blocks/SM ceiling", "Occupancy ceiling",
+            ],
+            values,
+        ),
+    ]
+    short = next(
+        (launch for launch in cases.get("batch1-short", {}).get("launches", ()) if launch["kernel"] == "_decode_paged"),
+        None,
+    )
+    long = next(
+        (launch for launch in cases.get("batch1-long", {}).get("launches", ()) if launch["kernel"] == "_decode_paged"),
+        None,
+    )
+    sms = resources.get("streaming_multiprocessors")
+    if short and long and sms and short["blocks"] < sms and long["blocks"] > short["blocks"]:
+        parts.append(
+            f"The short batch-1 attention grid launches {short['blocks']} blocks across {sms} SMs, "
+            f"so it can place work on at most {short['blocks']} SMs concurrently. "
+            f"The long batch-1 split grid launches {long['blocks']} blocks, allowing work on every SM. "
+            "The separate merge kernel combines the partial results."
+        )
+    return parts
+
+
+def _profile_status(folder, records, traces, output):
+    captured = defaultdict(dict)
+    denied = {
+        trace["case"] for trace in traces if trace.get("nsight_compute", {}).get("status") == "permission_denied"
+    }
+    for entry in records:
+        tool, case, status = entry["tool"], entry["case"], entry["status"]
+        passed = status in {"passed", "existing"}
+        recorded = entry.get("stats" if passed else "log")
+        receipt = folder / Path(recorded).name if recorded else None
+        if tool == "ncu":
+            if passed:
+                denied.discard(case)
+            elif (
+                "ERR_NVGPUCTRPERM" in entry.get("detail", "")
+                or receipt and receipt.is_file()
+                and "ERR_NVGPUCTRPERM" in receipt.read_text(encoding="utf-8", errors="replace")
+            ):
+                denied.add(case)
+        label = "Captured" if passed else "Counters denied" if tool == "ncu" and case in denied else status
+        captured[case][tool] = f"[{label}]({_link(receipt, output)})" if receipt and receipt.is_file() else label
+    successes = sum(entry["tool"] == "ncu" and entry["status"] in {"passed", "existing"} for entry in records)
+    attempted = {entry["case"] for entry in records if entry["tool"] == "ncu"}
+    parts = []
+    if captured:
+        parts.append(_table(
+            ["Case", "Nsight Systems", "Nsight Compute"],
+            [[case, statuses.get("nsys", "—"), statuses.get("ncu", "—")] for case, statuses in captured.items()],
+        ))
+    if successes:
+        parts.append(
+            f"Nsight Compute captured hardware counter reports for {successes} of {len(attempted)} cases. "
+            "The capture links provide measured occupancy and memory metrics for those cases."
+        )
+    if denied:
+        parts.append(
+            f"The driver denied Nsight Compute access to GPU performance counters in {len(denied)} "
+            "cases with `ERR_NVGPUCTRPERM`. Those cases lack measured SM occupancy, bandwidth, "
+            "and executed local-memory traffic. [NVIDIA GPU counter permissions](https://developer.nvidia.com/ERR_NVGPUCTRPERM)."
+        )
+    return parts
+
+
+def _profiles(root, run_dir, output):
+    manifest = _profile_manifest(root)
+    if manifest is None:
+        return []
+    folder = manifest.parent
+    timeline = folder / "timeline.json"
+    resources = folder / "kernel-resources.json"
+    paths = [file for file in (manifest, timeline, resources) if file.is_file()]
+    record(
+        run_dir / "raw.jsonl",
+        {"category": "profiles", "source": str(folder), "sha256": {file.name: sha256(file) for file in paths}},
+    )
+    captures = json.loads(manifest.read_text(encoding="utf-8"))
+    traces = json.loads(timeline.read_text(encoding="utf-8"))["profiles"] if timeline.is_file() else []
+    launch_resources = json.loads(resources.read_text(encoding="utf-8")) if resources.is_file() else {}
+    labels = {"profile.json": "Capture manifest", "timeline.json": "Timeline details", "kernel-resources.json": "Kernel resources"}
+    parts = ["## GPU profiling"]
+    if traces:
+        parts.extend(_profile_timeline(traces))
+    parts.extend(_profile_resources(launch_resources))
+    parts.extend(_profile_status(folder, captures, traces, output))
+    parts.append(" · ".join(f"[{labels[file.name]}]({_link(file, output)})" for file in paths))
+    return parts
+
+
 def build_report(root: Path, run_dir: Path, output: Path):
     runs = {name: source for name in SECTIONS if (source := _select(root, name))}
     if not runs:
@@ -569,7 +804,7 @@ def build_report(root: Path, run_dir: Path, output: Path):
                 f"[Log]({_link(folder / 'failures.jsonl', output)})",
             ]
         )
-    parts = ["# PageTurn technical report"]
+    parts = ["# PageTurn technical report", *_findings(runs)]
     if missing:
         parts.append("**Partial report.** Missing completed release runs for " + ", ".join(missing) + ".")
     parts.extend(
@@ -625,6 +860,21 @@ def build_report(root: Path, run_dir: Path, output: Path):
             parts.extend(_kernels(folder))
         else:
             parts.extend(_quality(folder, ppl=name == "eval-conditional-ppl"))
+    if "bench-kernels" in runs:
+        parts.extend([
+            "## What the development runs ruled out",
+            (
+                "At batch 1, splitting every short query added a second launch and a round trip through "
+                "FP32 scratch. On the 512-token development case the best split took 26.86 µs versus "
+                "19.14 µs for one partition. At 8,192 tokens, keeping a single partition took 202.88 µs "
+                "versus 53.19 µs for 16 partitions including merge. Batch 8 still benefited from splitting "
+                "at 8K, though by a smaller margin. The frozen dispatch therefore depends on both batch "
+                "and visible length. These choices come from the original seed-17 "
+                f"[experiment log]({_link(Path('docs/experiments.md'), output)}). "
+                "The tables above use the separate release seeds."
+            ),
+        ])
+    parts.extend(_profiles(root, run_dir, output))
     parts.extend(_telemetry(runs))
     parts.extend(
         [
