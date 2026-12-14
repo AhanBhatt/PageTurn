@@ -1,0 +1,375 @@
+{
+  "root": "artifacts/evidence",
+  "status": "verified_with_limitations",
+  "runs": {
+    "doctor": {
+      "status": "verified",
+      "path": "artifacts/evidence/doctor",
+      "environment_check": "pass",
+      "model_check": "verified"
+    },
+    "test-cpu": {
+      "status": "verified",
+      "path": "artifacts/evidence/test-cpu",
+      "tests": 47,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "test-gpu": {
+      "status": "verified",
+      "path": "artifacts/evidence/test-gpu",
+      "tests": 49,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "model_logit_comparisons": {
+        "explicit_dense_sdpa_vs_native_sdpa": {
+          "status": "passed",
+          "required": true,
+          "thresholds": {
+            "relative_l2": 0.01,
+            "mean_abs": 0.02
+          },
+          "max_observed": {
+            "relative_l2": 0.0,
+            "mean_abs": 0.0,
+            "max_abs": 0.0
+          },
+          "failed_targets": []
+        },
+        "actual_bf16_pages_sdpa_vs_native_sdpa": {
+          "status": "passed",
+          "required": true,
+          "thresholds": {
+            "relative_l2": 0.01,
+            "mean_abs": 0.02
+          },
+          "max_observed": {
+            "relative_l2": 0.0,
+            "mean_abs": 0.0,
+            "max_abs": 0.0
+          },
+          "failed_targets": []
+        },
+        "paged_flashinfer_vs_native_qwen_same_flashinfer": {
+          "status": "passed",
+          "required": true,
+          "thresholds": {
+            "relative_l2": 0.01,
+            "mean_abs": 0.02
+          },
+          "max_observed": {
+            "relative_l2": 0.0,
+            "mean_abs": 0.0,
+            "max_abs": 0.0
+          },
+          "failed_targets": []
+        },
+        "paged_flashinfer_vs_native_sdpa_same_split": {
+          "status": "failed",
+          "required": false,
+          "thresholds": {
+            "relative_l2": 0.01,
+            "mean_abs": 0.02
+          },
+          "max_observed": {
+            "relative_l2": 0.040197450667619705,
+            "mean_abs": 0.12569846212863922,
+            "max_abs": 0.5625
+          },
+          "failed_targets": [
+            "relative_l2",
+            "mean_abs"
+          ]
+        },
+        "paged_flashinfer_vs_native_sdpa_full_prompt": {
+          "status": "failed",
+          "required": false,
+          "thresholds": {
+            "relative_l2": 0.01,
+            "mean_abs": 0.02
+          },
+          "max_observed": {
+            "relative_l2": 0.03030758909881115,
+            "mean_abs": 0.08837493509054184,
+            "max_abs": 0.3125
+          },
+          "failed_targets": [
+            "relative_l2",
+            "mean_abs"
+          ]
+        }
+      }
+    },
+    "tune": {
+      "status": "verified",
+      "path": "artifacts/evidence/tune",
+      "cases": 16,
+      "measurements": 352,
+      "unsupported_cases": []
+    },
+    "bench-kernels": {
+      "status": "verified",
+      "path": "artifacts/evidence/bench-kernels",
+      "cases": 466,
+      "measurements": 5358,
+      "unsupported_cases": []
+    },
+    "bench-decode": {
+      "status": "verified",
+      "path": "artifacts/evidence/bench-decode",
+      "workloads": 13,
+      "measured_rounds": 130,
+      "unsupported_cases": []
+    },
+    "bench-capacity": {
+      "status": "verified",
+      "path": "artifacts/evidence/bench-capacity",
+      "admitted": {
+        "flashinfer-bf16": 2,
+        "pageturn-int8": 4
+      },
+      "unsupported_cases": []
+    },
+    "eval-conditional-ppl": {
+      "status": "verified",
+      "path": "artifacts/evidence/eval-conditional-ppl",
+      "windows": 56,
+      "paired_records": 168
+    },
+    "eval-retrieval": {
+      "status": "verified",
+      "path": "artifacts/evidence/eval-retrieval",
+      "examples": 384,
+      "paired_records": 1152
+    },
+    "profiles": {
+      "status": "hardware_counters_denied",
+      "path": "artifacts/evidence/profiles/profile.json",
+      "cases": {
+        "ncu/batch1-long": "failed",
+        "nsys/batch1-long": "verified",
+        "ncu/batch1-short": "failed",
+        "nsys/batch1-short": "verified",
+        "ncu/batch8-long": "failed",
+        "nsys/batch8-long": "verified",
+        "ncu/sealing-boundary": "failed",
+        "nsys/sealing-boundary": "verified"
+      },
+      "unavailable": [
+        "profiles.ncu/batch1-long",
+        "profiles.ncu/batch1-short",
+        "profiles.ncu/batch8-long",
+        "profiles.ncu/sealing-boundary"
+      ]
+    }
+  },
+  "diagnostics": [
+    "ncu/batch1-long: ERR_NVGPUCTRPERM in batch1-long-ncu.log",
+    "ncu/batch1-short: ERR_NVGPUCTRPERM in batch1-short-ncu.log",
+    "ncu/batch8-long: ERR_NVGPUCTRPERM in batch8-long-ncu.log",
+    "ncu/sealing-boundary: ERR_NVGPUCTRPERM in sealing-boundary-ncu.log"
+  ],
+  "limitations": [
+    "tune: the run manifest records a dirty checkout",
+    "bench-decode: the run manifest records a dirty checkout",
+    "bench-capacity: the run manifest records a dirty checkout",
+    "eval-conditional-ppl: the run manifest records a dirty checkout",
+    "Nsight Compute hardware counters are unavailable (ERR_NVGPUCTRPERM). Verified Nsight Systems launches and compiled resources only."
+  ],
+  "missing_checks": [],
+  "invalid_checks": [],
+  "quality_targets": {
+    "eval-conditional-ppl": {
+      "pageturn/2048": {
+        "relative_ppl_change": -0.00011514328688400077,
+        "paired_ci95": [
+          -0.0010579280960734516,
+          0.000791796486258073
+        ],
+        "meets_2pct_target": true,
+        "scored_tokens": 8192
+      },
+      "pageturn/8192": {
+        "relative_ppl_change": -0.0012058946700862494,
+        "paired_ci95": [
+          -0.0024804757862338235,
+          -2.2905505158285375e-05
+        ],
+        "meets_2pct_target": true,
+        "scored_tokens": 4096
+      },
+      "pageturn/16384": {
+        "relative_ppl_change": 0.0009731431818085223,
+        "paired_ci95": [
+          -0.0003711554863941912,
+          0.002422956882175594
+        ],
+        "meets_2pct_target": true,
+        "scored_tokens": 2048
+      },
+      "fp8/2048": {
+        "relative_ppl_change": 0.303855307646685,
+        "paired_ci95": [
+          0.26174155703512547,
+          0.34764471029843297
+        ],
+        "meets_2pct_target": false,
+        "scored_tokens": 8192
+      },
+      "fp8/8192": {
+        "relative_ppl_change": 0.16415180125842666,
+        "paired_ci95": [
+          0.13296200654884158,
+          0.20480871104669604
+        ],
+        "meets_2pct_target": false,
+        "scored_tokens": 4096
+      },
+      "fp8/16384": {
+        "relative_ppl_change": 0.3161080085436341,
+        "paired_ci95": [
+          0.2270578163774561,
+          0.4139893382077814
+        ],
+        "meets_2pct_target": false,
+        "scored_tokens": 2048
+      }
+    },
+    "eval-retrieval": {
+      "pageturn/niah_single_1/2048": {
+        "examples": 64,
+        "bf16_accuracy": 1.0,
+        "candidate_accuracy": 1.0,
+        "accuracy_change": 0.0,
+        "paired_ci95": [
+          0.0,
+          0.0
+        ],
+        "baseline_meets_70pct_floor": true
+      },
+      "pageturn/niah_single_1/8192": {
+        "examples": 64,
+        "bf16_accuracy": 1.0,
+        "candidate_accuracy": 1.0,
+        "accuracy_change": 0.0,
+        "paired_ci95": [
+          0.0,
+          0.0
+        ],
+        "baseline_meets_70pct_floor": true
+      },
+      "pageturn/niah_single_1/16384": {
+        "examples": 64,
+        "bf16_accuracy": 1.0,
+        "candidate_accuracy": 1.0,
+        "accuracy_change": 0.0,
+        "paired_ci95": [
+          0.0,
+          0.0
+        ],
+        "baseline_meets_70pct_floor": true
+      },
+      "pageturn/niah_multikey_2/2048": {
+        "examples": 64,
+        "bf16_accuracy": 1.0,
+        "candidate_accuracy": 1.0,
+        "accuracy_change": 0.0,
+        "paired_ci95": [
+          0.0,
+          0.0
+        ],
+        "baseline_meets_70pct_floor": true
+      },
+      "pageturn/niah_multikey_2/8192": {
+        "examples": 64,
+        "bf16_accuracy": 0.953125,
+        "candidate_accuracy": 0.953125,
+        "accuracy_change": 0.0,
+        "paired_ci95": [
+          0.0,
+          0.0
+        ],
+        "baseline_meets_70pct_floor": true
+      },
+      "pageturn/niah_multikey_2/16384": {
+        "examples": 64,
+        "bf16_accuracy": 0.921875,
+        "candidate_accuracy": 0.921875,
+        "accuracy_change": 0.0,
+        "paired_ci95": [
+          0.0,
+          0.0
+        ],
+        "baseline_meets_70pct_floor": true
+      },
+      "fp8/niah_single_1/2048": {
+        "examples": 64,
+        "bf16_accuracy": 1.0,
+        "candidate_accuracy": 1.0,
+        "accuracy_change": 0.0,
+        "paired_ci95": [
+          0.0,
+          0.0
+        ],
+        "baseline_meets_70pct_floor": true
+      },
+      "fp8/niah_single_1/8192": {
+        "examples": 64,
+        "bf16_accuracy": 1.0,
+        "candidate_accuracy": 1.0,
+        "accuracy_change": 0.0,
+        "paired_ci95": [
+          0.0,
+          0.0
+        ],
+        "baseline_meets_70pct_floor": true
+      },
+      "fp8/niah_single_1/16384": {
+        "examples": 64,
+        "bf16_accuracy": 1.0,
+        "candidate_accuracy": 1.0,
+        "accuracy_change": 0.0,
+        "paired_ci95": [
+          0.0,
+          0.0
+        ],
+        "baseline_meets_70pct_floor": true
+      },
+      "fp8/niah_multikey_2/2048": {
+        "examples": 64,
+        "bf16_accuracy": 1.0,
+        "candidate_accuracy": 0.984375,
+        "accuracy_change": -0.015625,
+        "paired_ci95": [
+          -0.046875,
+          0.0
+        ],
+        "baseline_meets_70pct_floor": true
+      },
+      "fp8/niah_multikey_2/8192": {
+        "examples": 64,
+        "bf16_accuracy": 0.953125,
+        "candidate_accuracy": 0.96875,
+        "accuracy_change": 0.015625,
+        "paired_ci95": [
+          0.0,
+          0.046875
+        ],
+        "baseline_meets_70pct_floor": true
+      },
+      "fp8/niah_multikey_2/16384": {
+        "examples": 64,
+        "bf16_accuracy": 0.921875,
+        "candidate_accuracy": 0.828125,
+        "accuracy_change": -0.09375,
+        "paired_ci95": [
+          -0.171875,
+          -0.015625
+        ],
+        "baseline_meets_70pct_floor": true
+      }
+    }
+  }
+}
