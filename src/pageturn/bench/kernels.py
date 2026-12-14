@@ -223,7 +223,11 @@ def _case_result(case, timing, config, tune, quick, dispatch, hardware, device):
         output = variant.run(0)
         if variant.operation in {"attention", "combined"}:
             expected = fixture.expected_bf16 if variant.cache_dtype == "bf16" else fixture.expected_mixed
-            errors[name] = _gate(output, expected)
+            metrics = _gate(output, expected)
+            if fixture.copies > 1:
+                other = _gate(variant.run(fixture.copies - 1), expected)
+                metrics = {key: max(value, other[key]) for key, value in metrics.items()}
+            errors[name] = metrics
     ready.record()
     ready.synchronize()
     samples = _cuda_times(variants, timing, fixture.copies)

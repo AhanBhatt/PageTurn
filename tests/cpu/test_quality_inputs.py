@@ -62,6 +62,7 @@ def test_teacher_forcing_scores_first_suffix_from_replayed_final_prompt_token() 
         release=lambda request: calls.append(("release", request)),
         request_stats=lambda request: {},
         memory_stats=dict,
+        dispatch_stats=lambda: ("test", False),
     )
 
     def decode(requests, tokens):

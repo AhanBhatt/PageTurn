@@ -13,7 +13,7 @@ from pageturn.assets import read_lock, sha256
 
 from .data import CONTEXTS, CONTINUATION, PREPARED, WINDOW_COUNTS, window_starts
 from .records import BACKENDS, FP8_BACKEND, finish_report, paired_ci, write_jsonl
-from .runner import evaluate_pairs
+from .runner import evaluate_pairs, verify_final_replay
 
 if TYPE_CHECKING:
     from pageturn.model.qwen2_runner import Qwen2Runner
@@ -31,8 +31,14 @@ def score_window(runner: "Qwen2Runner", prompt: Sequence[int], suffix: Sequence[
         before_replay = runner.backend.request_stats(request)
         scores = torch.empty(len(suffix), dtype=torch.float32, device=runner.loaded.device)
         previous = prompt[-1]
+        algorithms = set()
+        fallback_steps = []
         for index, target in enumerate(suffix):
             logits = runner.decode([request], [previous])
+            algorithm, fallback = runner.backend.dispatch_stats()
+            algorithms.add(algorithm)
+            if fallback:
+                fallback_steps.append(index)
             scores[index] = -logits[0].float().log_softmax(dim=-1)[target]
             previous = target
         nll = float(scores.sum(dtype=torch.float64))
@@ -44,6 +50,8 @@ def score_window(runner: "Qwen2Runner", prompt: Sequence[int], suffix: Sequence[
             "before_final_prompt_replay": before_replay,
             "final_cache": runner.backend.request_stats(request),
             "cache_memory": runner.backend.memory_stats(),
+            "decode_algorithms": sorted(algorithms),
+            "dispatch_fallback_steps": fallback_steps,
         }
     finally:
         runner.backend.release(request)
@@ -59,9 +67,12 @@ def evaluate_conditional_ppl(split: str, run_dir: Path, *, include_fp8: bool = F
     metadata = json.loads(receipt_path.read_text(encoding="utf-8"))
     token_sha = sha256(token_path)
     if (
-        metadata["dataset_revision"] != lock["dataset_revision"]
+        metadata["dataset_id"] != lock["dataset_id"]
+        or metadata["dataset_config"] != lock["dataset_config"]
+        or metadata["dataset_revision"] != lock["dataset_revision"]
         or metadata["split"] != split
         or metadata["tokenizer_revision"] != lock["model_revision"]
+        or metadata["tokenizer_file_sha256"] != lock["model_sha256"]["tokenizer.json"]
         or metadata["token_sha256"] != token_sha
         or metadata["continuation_length"] != CONTINUATION
     ):
@@ -93,7 +104,9 @@ def evaluate_conditional_ppl(split: str, run_dir: Path, *, include_fp8: bool = F
         boundary = start + context
         prompt = tokens[start:boundary].tolist()
         suffix = tokens[boundary : boundary + CONTINUATION].tolist()
-        return {**case, **score_window(runner, prompt, suffix)}
+        result = score_window(runner, prompt, suffix)
+        verify_final_replay(runner.backend.name, len(prompt), result["before_final_prompt_replay"])
+        return {**case, **result}
 
     records = evaluate_pairs(
         run_dir,

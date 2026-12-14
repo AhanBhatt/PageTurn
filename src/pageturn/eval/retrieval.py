@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING
 
 from pageturn.assets import read_lock, sha256
 
-from .data import CONTEXTS, PREPARED, RULER_OUTPUT, RULER_ROOT, RULER_TASKS
+from .data import CONTEXTS, DEVELOPMENT_SEED, FINAL_SEED, PREPARED, RULER_OUTPUT, RULER_ROOT, RULER_TASKS
 from .records import BACKENDS, FP8_BACKEND, finish_report, paired_ci, read_jsonl
-from .runner import evaluate_pairs
+from .runner import evaluate_pairs, verify_final_replay
 
 if TYPE_CHECKING:
     from pageturn.model.qwen2_runner import Qwen2Runner
@@ -43,7 +43,7 @@ def evaluate_retrieval(split: str, run_dir: Path, *, include_fp8: bool = False) 
     if metric_hash != lock["ruler_sha256"][METRIC_SOURCE]:
         raise ValueError("RULER metric does not match the pinned source hash")
     metric = load_ruler_metric(metric_path)
-    expected_count = 8 if split == "validation" else 64
+    expected_count, seed = (8, DEVELOPMENT_SEED) if split == "validation" else (64, FINAL_SEED)
 
     cases = []
     source_hashes = {}
@@ -61,6 +61,9 @@ def evaluate_retrieval(split: str, run_dir: Path, *, include_fp8: bool = False) 
                 or manifest["prepared_sha256"] != prepared_sha
                 or manifest["split"] != split
                 or manifest["count"] != expected_count
+                or manifest["seed"] != seed
+                or manifest["python_hash_seed"] != seed
+                or manifest["chat_protocol"] != "qwen-user-message-v1"
                 or manifest["task"] != task
                 or manifest["budget"] != budget
                 or manifest["max_output_tokens"] != RULER_OUTPUT
@@ -86,7 +89,9 @@ def evaluate_retrieval(split: str, run_dir: Path, *, include_fp8: bool = False) 
                 )
 
     def evaluate_case(runner: "Qwen2Runner", case: dict) -> dict:
-        output = generate(runner, [case["token_ids"]], RULER_OUTPUT)
+        output = generate(runner, [case["token_ids"]], RULER_OUTPUT, check_finite=True)
+        prefix_cache = output.first_step_cache["before_decode"][0]
+        verify_final_replay(runner.backend.name, case["prompt_length"], prefix_cache)
         cleaned = clean_prediction(output.texts[0])
         return {
             "task": case["task"],
@@ -99,7 +104,9 @@ def evaluate_retrieval(split: str, run_dir: Path, *, include_fp8: bool = False) 
             "prediction": output.texts[0],
             "cleaned_prediction": cleaned,
             "success": metric([cleaned], [case["outputs"]]) == 100.0,
-            "before_final_prompt_replay": output.first_step_cache["before_decode"][0],
+            "before_final_prompt_replay": prefix_cache,
+            "decode_algorithms": output.decode_algorithms,
+            "dispatch_fallback_steps": output.dispatch_fallback_steps,
             "cache_memory_at_first_prediction": output.first_step_cache["memory"],
         }
 

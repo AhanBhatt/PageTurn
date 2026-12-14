@@ -237,6 +237,11 @@ def test_mixed_split_and_merge_with_empty_splits(splits, tile_tokens, warps):
     )
 
 
+def test_sanitizer_ragged_smoke():
+    """Keep the instrumented split case bounded on WSL."""
+    _compare_mixed((1, 64, 65, 128), 17, "normal", splits=4)
+
+
 def test_many_gpu_request_reuse_cycles_at_sealing_boundary():
     generator = torch.Generator(device=DEVICE).manual_seed(17)
     pool = PagePool(1, num_layers=1, num_slots=1)
