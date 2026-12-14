@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from pageturn.demo.server import create_app, latest_summary
-from pageturn.demo.trace import BACKENDS, TRACE_ROOT
+from pageturn.demo.trace import BACKENDS, TRACE_ROOT, check_bundle
 
 
 def test_loopback_and_input_validation():
@@ -24,6 +24,7 @@ def test_loopback_and_input_validation():
 )
 def test_recorded_pair(preset, prompt, steps):
     trace = json.loads((TRACE_ROOT / f"{preset}.json").read_text())
+    check_bundle(trace)
     assert trace["input_tokens"] == prompt
     for backend in BACKENDS:
         events = trace["runs"][backend]["events"]
@@ -66,3 +67,12 @@ def test_ignore_failed_and_development_evidence(tmp_path):
         )
         (folder / "summary.csv").write_text("items\n56\n")
     assert latest_summary(category, tmp_path)["revision"] == "a"
+
+
+def test_trace_rejects_stale_input_or_mixed_runs():
+    trace = json.loads((TRACE_ROOT / "long_context.json").read_text())
+    with pytest.raises(ValueError, match="Raw trace"):
+        check_bundle(trace, raw_events=[])
+    trace["input_sha256"] = "stale"
+    with pytest.raises(ValueError, match="different run"):
+        check_bundle(trace)
