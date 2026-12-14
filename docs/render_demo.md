@@ -34,7 +34,7 @@ The source manifest identifies the exact captured files. Different font, browser
 
 ## Historical v1.0 renderer
 
-Render the 102-second release video in WSL from the project root. The
+Render the 102-second release video from the project root. The
 renderer reads the recorded generation events and result tables. It has
 no model or CUDA dependency. Use the pinned Python environment for Pillow
 and install FFmpeg with libx264 and the Lato or DejaVu Sans font family.

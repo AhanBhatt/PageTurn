@@ -1,89 +1,21 @@
-# Scope and limitations
+# Limits and interpretation
 
-## Supported configuration
+## Compatibility
 
-- NVIDIA GeForce RTX 5070 Laptop GPU, 8,151 MiB reported VRAM, SM120,
-  WSL2 Ubuntu 24.04, CUDA 13.0 runtime in PyTorch and CUDA 13.3 toolkit.
-  The hardware fingerprint controls the tuning table. Other devices have
-  no measured performance or correctness claim.
-- Qwen2.5-1.5B-Instruct at the revision in the [asset lock](../artifacts/assets.json).
-  All weights and activations use BF16. The Triton programs assume a
-  head dimension of 128 and a 64-token page. Editing the configuration
-  alone cannot retarget the model.
-- One worker on one stream. Fixed batches of 1, 2, 4 or 8 prompt sequences
-  with per-request lengths. Admission reserves the entire token budget
-  up front. Cancellation takes effect between iterations. No continuous
-  scheduling, prefix sharing, offload, training or CUDA Graphs.
-- Total prompt plus requested continuation cannot exceed 32,768 tokens
-  per request. The [longest functional run](../artifacts/environment/model-maximum-length.json)
-  used batch 1, a 32,512-token prompt and 256 predictions. It exercised
-  the non-split fallback on every step. Quality was measured at prompt
-  lengths or total budgets through 16,384. A successful 32K execution
-  establishes that the workload fits and completes.
-- A 16-request isolated kernel case represents one layer. Full-model
-  batches have an eight-slot limit. Each batch must also pass memory
-  admission. The 512 MiB capacity trial imposes a cache-only budget
-  and leaves space for weights, workspace and other GPU clients.
+PageTurn is a single-device experiment with a fixed batch of up to eight requests. Requests may use different prompt lengths. A single owner submits work to one stream, and admission reserves the request's maximum page demand. Cancellation happens between iterations. There is no continuous batching, shared prefix cache, host offload, multi-device sharding or training path.
 
-## Interpreting the measurements
+Only the two pinned BF16 checkpoints in the [compatibility matrix](compatibility.md) have model tests. The separate MHA fixtures exercise kernel geometry. The presence of a matching layer shape alone does not make a checkpoint compatible. The loader checks rotary positions, attention type, limits and weight assumptions. The automatic schedule for an unknown device uses its capabilities to choose conservative splits. Only [ENV-01](../README.md#benchmark-environment) has release measurements. A kernel schedule alone cannot establish compatibility with a different CUDA stack or driver.
 
-- Live cache counts valid token data and their scales. Reserved cache
-  includes all backing pages, scales, tails and GPU cache metadata.
-  A pool can stay allocated after all live tokens have been released.
-  Neither number alone describes the memory footprint of inference.
-- A larger admitted batch can improve aggregate throughput while
-  increasing time per step. The capacity run uses one measured pass
-  per admitted batch. Use the repeated same-token suite for latency.
-  TTFT includes sequential prefix construction. Traced generation has
-  additional instrumentation and can include first-use overhead.
-- FP32 comparison against the same stored integers isolates kernel
-  arithmetic. [Cross-kernel logit differences](model_validation.md)
-  between native HF SDPA and optimized FlashInfer exceed the specified
-  bounds even without quantization.
-- The small conditional likelihood set uses overlapping text contexts.
-  Paired window intervals describe uncertainty under that resampling
-  design. They do not imply general equivalence. The optional fixed-scale
-  FlashInfer E4M3FN baseline regressed by 16–32% at these settings.
-  These results apply only to this format and scale choice.
-- RULER results cover two synthetic retrieval tasks in a Qwen chat
-  template, with the upstream case-insensitive substring metric. A
-  correct substring can occur in a longer or ambiguous answer. Prompt
-  lengths are measured after wrapping. The nominal length is a budget.
-  A weak BF16 baseline limits quality-preservation claims.
-- GPU clocks, laptop thermals and other display work can change times.
-  CUDA event timings of repeated eager operations include idle gaps
-  inside the event range. Device-wide samples can miss brief peaks.
-  Profiler replays are excluded from the performance numbers.
+## What the experiments establish
 
-## Installation
+- **Memory.** Live cache counts valid data, scales and live metadata. An idle arena may retain every backing page. Distinguish reserved cache, attention workspace, peak PyTorch allocation and device-wide memory samples. Polling can miss short peaks and includes unrelated clients. A cache-only budget cannot guarantee admission if weights or other allocations leave insufficient space.
+- **Throughput.** Equal-budget runs exercise the largest admitted batch in each arena. A higher throughput there can result from sharing weight reads across more requests. Use equal batches and identical continuations for latency comparisons.
+- **Performance.** The paired protocol measures 64 positions and includes one seal per request. Timings depend on the input distribution and the device's clock and power state. Bootstrap intervals describe variation across measured rounds. They do not capture uncertainty across machines or workloads. A static CUDA Graph replays a single layer against the same cache. The full runner remains eager and performs real metadata transitions.
+- **Quality.** The conditional continuation study and two RULER tasks cover Qwen only. Neither long-context execution nor close attention outputs prove general retrieval or text quality. The cross-kernel logit target is unmet, even for BF16 versus BF16, as detailed in [model validation](model_validation.md). The FP8 test uses fixed scales. Exact bytes and correct dequantization do not prevent clipping or loss of useful information.
+- **Instrumentation.** Profiler captures and the interactive viewer use different workloads and timing boundaries from the benchmarks. Counter replay and cache flushing affect reported memory traffic. Read the [methodology](benchmark_method.md) before comparing a profiler interval with wall time.
 
-The vendor's minimal FlashInfer installer omits five other GPU kernel
-providers that its generic package declares. Plain `pip check` emits
-those missing-provider warnings. The [lock check](../scripts/check_environment.py)
-verifies all required pins and allows only those exact omissions.
-The locked Starlette test client also emits a deprecation warning for
-its current HTTP client interface. Runtime services bind only to loopback.
+## Running locally
 
-## Profiling on this Windows host
+The minimal FlashInfer installation omits unused architecture providers declared by its generic package. The [lock checker](../scripts/check_environment.py) permits only those missing-provider messages. CUDA diagnostics require a driver that supports the installed runtime. [NVIDIA counter access](https://developer.nvidia.com/ERR_NVGPUCTRPERM) is necessary for the full profiling workflow. A permission failure is recorded and prevents a fully verified reproduction.
 
-Nsight Systems captured the four prescribed cases. The
-[timeline analysis](../artifacts/evidence/profiles/timeline.json)
-pairs each kernel with its launch and NVTX range. The capture command
-discards process environment variables. Original command paths in
-`profile.json` refer to the collection folder. The archived logs,
-reports and SQLite databases sit beside the manifest.
-
-After the host owner enabled [NVIDIA counter access](https://developer.nvidia.com/ERR_NVGPUCTRPERM),
-all four Nsight Compute workloads completed. One short-context replay
-stalled during a FlashInfer merge while collecting additional counters.
-That incomplete capture was set aside and the full case was rerun.
-The [counter data](../artifacts/evidence/profiles/counters.json) include
-one paired step per case. The [CUDA resource measurements](../artifacts/evidence/profiles/kernel-resources.json)
-describe compiler allocations and theoretical occupancy ceilings.
-Nsight Compute replays and flushes caches to collect different metrics.
-Physical traffic can include other device activity, and a write that
-stays in cache may produce zero observed DRAM writes during a launch.
-Use the timed workload matrix for latency comparisons.
-The [reproduction guide](../scripts/reproduction.md) explains how to
-identify a [Windows driver permission restriction](https://docs.nvidia.com/nsight-compute/ReleaseNotes/index.html#system-requirements)
-on another host.
+The viewer binds to loopback. Live requests use the local GPU one at a time and can fail if the device is busy or the requested context does not fit. Replays remain available from the repository without model weights.

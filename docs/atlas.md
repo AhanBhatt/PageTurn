@@ -27,7 +27,7 @@ The keyboard shortcuts apply outside editable controls. The timeline also suppor
 
 **Compare** aligns two sequential batch-one runs by cached token count. Boundary runs start from the same prompt and can diverge under greedy decoding. The 8K replay feeds the same held-out validation continuation to both paths. The live KV chart tracks logical storage, which excludes unused arena space, weights and workspace. The 512 MiB capacity preset uses the release admission experiment. Its backends can admit different batches.
 
-**Evidence** reads the [v1.1 comparison matrix](../artifacts/v1.1/summary.json) and the staged release CSVs under `artifacts/v1.1/results/`. Pick a scope and suite to inspect complete cache steps or the full decoder. Each row compares mean step latency to the faster measured BF16 mode. The interval comes from the paired bootstrap over rounds. The separate decode dataset shows median step latency over 256 teacher-forced steps. The quality tables use held-out test data and pair each optional FP8 result with its own BF16 control. The v1.0 options read the unchanged historical evidence. Local development runs never silently replace published measurements. See [ENV-01](../README.md#benchmark-environment) for the measurement environment.
+**Evidence** reads the [v1.1 comparison matrix](../artifacts/v1.1/summary.json) and the staged release CSVs under `artifacts/v1.1/results/`. Pick a scope and suite to inspect complete cache steps or the full decoder. Each row compares mean step latency to the fastest measured BF16 mode. The interval comes from the paired bootstrap over rounds. The separate decode dataset shows median step latency over 256 teacher-forced steps. The quality tables use held-out test data and pair each optional FP8 result with its own BF16 control. The v1.0 options read the unchanged historical evidence. Local development runs never silently replace published measurements. See [ENV-01](../README.md#benchmark-environment) for the measurement environment.
 
 ## Use a live model
 
@@ -43,7 +43,7 @@ python scripts/check_live_demo.py --output artifacts/results/live-worker.json
 
 ## Capture tooling
 
-The viewer has no JavaScript build step. Reproducing the media requires Chromium, Playwright and FFmpeg with libx264, palette filters and libass subtitles. The release uses Inter, Noto Serif and DejaVu Sans Mono with system font fallbacks. In WSL, install the optional capture tools in a separate cache so they do not alter the inference environment.
+The viewer has no JavaScript build step. Reproducing the media requires Chromium, Playwright and FFmpeg with libx264, palette filters and libass subtitles. The release uses Inter, Noto Serif and DejaVu Sans Mono with system font fallbacks. Install the optional capture tools in a separate cache so they do not alter the inference environment.
 
 ```bash
 source scripts/activate.sh
@@ -55,6 +55,6 @@ python -m pytest -q tests/cpu/test_viewer.py
 python scripts/capture_atlas.py --check
 ```
 
-On a minimal Ubuntu installation, the distribution packages `ffmpeg`, `fonts-inter`, `fonts-noto-core` and `fonts-dejavu-core` supply the encoder and fonts. If Chromium reports missing system libraries, use Playwright's `install-deps chromium` command with your system package manager.
+On Debian-based distributions, the distribution packages `ffmpeg`, `fonts-inter`, `fonts-noto-core` and `fonts-dejavu-core` supply the encoder and fonts. If Chromium reports missing system libraries, use Playwright's `install-deps chromium` command with your system package manager.
 
 The browser check starts its own temporary loopback server. It exercises desktop and narrow views, keyboard controls, playback, page boundaries, backend changes, comparison, evidence and reduced motion. Only the loading, cancellation, error and empty-state tests use intercepted HTTP responses. The renderer opens a fresh browser context and reads unmodified recordings. It never submits live jobs. [Render the demo](render_demo.md) for the exact commands and source manifest.

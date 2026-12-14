@@ -1,6 +1,32 @@
-# Kernel choices and experiments
+# Experiment log
 
-## Development measurements
+## v1.1 development on ENV-01
+
+The [frozen protocol](v11_protocol.md) predates the runtime changes. Measurements below distinguish a complete all-layer wall time from isolated CUDA timings. The [original runtime](../artifacts/v1.1/baseline/summary.json) used the prior schedule table. It selected a single partition as soon as the visible length exceeded 16,384. A separate [two-step profile](../artifacts/v1.1/baseline/cache-pageturn-int8-16385.json) measured 23.21 ms in attention alone. The [8K model trace](../artifacts/v1.1/baseline/model-pageturn-int8-8193.json) spent much of its device time on matrix-vector products, so an isolated kernel improvement could only address part of total latency.
+
+| Development workload | Original PageTurn cache step | Faster BF16 cache step | PageTurn / BF16 model time |
+| --- | ---: | ---: | ---: |
+| B1, first visible 2,049 | 1.565 ms | 1.234 ms | 1.047× |
+| B1, first visible 8,193 | 1.837 ms | 1.251 ms | 1.059× |
+| B4, first visible 8,193 | 5.535 ms | 3.366 ms | 1.087× |
+| B1, first visible 16,385 | 12.355 ms | 1.972 ms | 1.553× |
+| B1, first visible 24,577 | 18.291 ms | 2.650 ms | 1.781× |
+
+### Scheduling and arithmetic
+
+The [three-round calibration](kernel_tuning_v11.md) first varied context splitting and KV reuse. Grouping let the queries for one KV head share loads. It also raised register pressure. A second sweep varied tiling, warp counts and channel blocking. The third compared forwarding a freshly appended row with a separate append. The selected profile retains changes only when measured improvements clear the selection rule. Sealing remains ordered after attention in its own kernel. Reusing a full tail for writes inside a reader block would require synchronization across blocks. A separate pack occurs only on page boundaries.
+
+The [static CUDA Graph ablation](../artifacts/v1.1/tuning/graph.json) used the same input, plan lifetime, output checks and execution mode for each backend. FlashInfer won all seven isolated workloads in both modes. The production runner stays eager. Static graphs cannot measure a changing page table or a transformer pass.
+
+### Strengthening the controls
+
+The [FlashInfer sweep](../artifacts/v1.1/tuning/flashinfer.json) ran six measured rounds after warmup on each development case. It validated attention against the independent FP32 reference at positions 1, 2 and 64, using the original elementwise tolerances. Reusing a valid FA2 plan improved the overall result over unconditional replanning. Disabling splits lost substantial time at long contexts. Fixed splits of 16 pages led the sweep by geometric mean, 1.82% below automatic tensor-core splitting. The final experiment adds that competitor alongside both automatic modes. The release archives the original two-mode comparison separately.
+
+Packing Q/K/V and gate/up projections together reduced launches. Four batch-one [development cases](../artifacts/v1.1/projections/paired.json) ran about 5–7% faster while missing the original logit thresholds. Both batch-four intervals included parity. The candidate remains available only as a [reproduction experiment](../scripts/profile_projections.py). The released model runner uses separate projections for every backend.
+
+## Historical v1.0 experiments
+
+### Development measurements
 
 The [seed-17 timing run](../artifacts/evidence/tune/run.json) recorded
 revision `121b425` and a dirty working tree. The [frozen choices](../configs/dispatch.json)

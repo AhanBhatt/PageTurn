@@ -162,7 +162,7 @@ buckets. [Maximum-length evidence](../artifacts/environment/model-maximum-length
 
 ## Reproduction
 
-In the pinned WSL environment, download
+In the pinned ENV-01 environment, download
 the locked assets and prepare the deterministic WikiText traces. The
 pytest output prints the paths to its model evidence JSON files.
 
@@ -205,7 +205,7 @@ MiB, power in watts, graphics, SM and memory clocks in MHz, utilization,
 temperature, and receipt timestamps. The maximum observed memory
 sample is a device-wide lower bound on the actual peak. Samples include
 desktop and other GPU clients and may miss a short allocation between
-polls. A field unavailable through WSL appears as JSON null. The
+polls. A field unavailable from the driver appears as JSON null. The
 separate sampler can still affect timing through host and driver
 activity. Label instrumented runs and use the same sampling setup for
 any timed results compared with one another.

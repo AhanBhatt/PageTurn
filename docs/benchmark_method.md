@@ -139,11 +139,11 @@ question from numerical comparisons against the same compressed cache.
 ## Commands
 
 ```bash
-pageturn tune --config configs/tune.yaml
+python scripts/check_dispatch_v11.py
 pageturn bench kernels --config configs/release.yaml
 pageturn bench decode --config configs/release.yaml
 pageturn bench capacity --cache-budget-mib 512
-pageturn eval conditional-ppl --split test
-pageturn eval retrieval --split test
+pageturn eval conditional-ppl --split test --include-fp8
+pageturn eval retrieval --split test --include-fp8
 python -m pageturn.bench.profile collect --tool both --run-dir artifacts/results/profiles/release
 ```

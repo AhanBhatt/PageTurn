@@ -71,7 +71,7 @@ FlashInfer BF16 won all seven shapes in both launch modes. The table reports mea
 
 ## Reproduction
 
-From a configured WSL checkout, use a fresh directory. These commands generate and benchmark a local profile without replacing the release profile. Omit `--profile` from the graph command to benchmark the installed default profile.
+From a configured checkout, use a fresh directory. These commands generate and benchmark a local profile without replacing the release profile. Omit `--profile` from the graph command to benchmark the installed default profile.
 
 ```bash
 source scripts/activate.sh

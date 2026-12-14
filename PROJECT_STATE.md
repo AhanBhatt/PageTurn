@@ -1,18 +1,19 @@
-# PageTurn v1.1 development state
+# PageTurn v1.1 release candidate
 
-December 14, 2026. The public [repository](https://github.com/AhanBhatt/PageTurn) is on main. The previous [release state](https://github.com/AhanBhatt/PageTurn/blob/v1.0.1/PROJECT_STATE.md), [original specification](docs/build_spec.md) and [published v1.0 evidence](artifacts/evidence) are preserved. ENV-01 is the reference machine described at the end of the README.
+December 14, 2026. The new runtime and presentation candidate is [d865516](https://github.com/AhanBhatt/PageTurn/commit/d8655161a50c8e595468733637b00341252c3c1f). Full reproduction is running. No v1.1 release claim yet. The [v1.0.1 state](https://github.com/AhanBhatt/PageTurn/blob/v1.0.1/PROJECT_STATE.md), [original specification](docs/build_spec.md) and [published v1.0 measurements](artifacts/evidence) remain available. ENV-01 identifies the benchmark environment.
 
-## Current work
+## Verified before the clean run
 
-The release is in progress. Commit cfb2f31 freezes the [matrix and estimators](docs/v11_protocol.md) before optimization. The fresh development comparison uses the runtime at 3ac4bbc in an isolated checkout. Commit 4845050 adds the paired driver and a CPU audit that checks ordering, validation hashes, coverage, memory and confidence intervals.
+- The [protocol and matrix](docs/v11_protocol.md) landed at cfb2f31. The [old runtime comparison](artifacts/v1.1/baseline/summary.json) ran at 3ac4bbc in an isolated clone. It includes 360 observations and 16 profiler tables. The old schedule lost all five development cases in both scopes. At 16,385 tokens the complete cache step took 12.36 ms compared with 1.97 ms for the faster FlashInfer BF16 mode.
+- Both checkpoint downloads matched their locked hashes. [18 adapter tests](artifacts/v1.1/adapters/run.json) passed. The native SDPA versus FlashInfer logit exception remains open on both checkpoints. Fixed-scale FP8 clipped some Qwen keys. See [the isolation study](docs/model_validation.md).
+- [1,888 calibration measurements](docs/kernel_tuning_v11.md) covered 65 buckets. All 61 kernel tests and two ragged integration tests passed on the selected schedules. FlashInfer won all seven static one-layer cases under both matched execution modes. The full-context dispatch check and sealing-boundary Nsight and counter imports passed.
+- The [FlashInfer development sweep](artifacts/v1.1/tuning/flashinfer.json) selected an additional fixed split of 16 pages. The final comparison includes that control as well as the original two modes. [Packed projections](artifacts/v1.1/projections/paired.json) missed the batch-one logit thresholds and are excluded from production.
+- 99 CPU tests passed locally. Desktop and narrow Chromium interaction checks passed with archival source events.
 
-The first 64-position cache sweep measured 12.36 ms per step for the original mixed cache at batch 1 starting at 16,385 tokens. The faster of two BF16 configurations took 1.97 ms. A separate two-step profile shows a large increase in per-query attention time after leaving the old dispatch table. At 8K, BF16 matrix-vector products account for much of the full-model kernel time.
+## Current verification
 
-Commits 9e63f23 and 134c5db introduce model-specific configuration checks and rotations, geometry-driven cache allocation, extended scheduling, grouped attention, append forwarding, baseline plan reuse and graph experiments. The GitHub CPU workflow passed for 134c5db. The baseline and the candidates require separate GPU measurements.
+The clean checkout is under `artifacts/results/v11-clean`. The receipt records an empty initial Git status and the full candidate SHA. Existing model and dataset downloads were copied, checked against their locks and reused offline. The command is `bash scripts/reproduce_release.sh --v11 --reuse-env`. The attempt ledger is under `assets/reproduction-20261214T153123.914860191Z` in that checkout. The outer log is `assets/rc-run.log`.
 
-## Release gates still open
+## Remaining gates
 
-- Finish development calibration and validate selected schedules, both adapters and the independent cross-kernel controls.
-- Run the full clean-checkout workflow including quality, capacity, repeated model workloads, profiler counters and sanitizer checks.
-- Archive the ledger, measured matrix and recording. Regenerate public charts and documentation from those measurements and verify offline on CPU.
-- Publish v1.1 only after these checks. No experimental target is assumed.
+Complete the full GPU workflow, audit the ledger and measured records, verify fresh video and screenshots, publish the portable archive and report, then check the public tag, CI and release assets. The original hardware-specific evidence remains separate.
