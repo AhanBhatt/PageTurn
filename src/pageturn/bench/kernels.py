@@ -16,6 +16,7 @@ import yaml
 
 from pageturn.kernels.decode import SPLIT_COUNTS
 from pageturn.kernels.dispatch import (
+    AUTO_DISPATCH,
     DEFAULT_CHOICE,
     DEFAULT_DISPATCH,
     DecodeChoice,
@@ -144,7 +145,7 @@ def _gate(actual, expected):
 def _mixed_schedule(fixture, choice, *, fallback=False):
     return Variant(
         lambda copy: fixture.decode(copy, choice), "attention",
-        "triton-split+merge" if choice.splits > 1 else "triton-nonsplit",
+        "triton-grouped" if choice.grouped else ("triton-split+merge" if choice.splits > 1 else "triton-nonsplit"),
         "int8/bf16", fixture.partials(choice).nbytes if choice.splits > 1 else 0,
         choice=choice, fallback=fallback,
     )
@@ -194,9 +195,12 @@ def _variants(fixture, dispatch, tune, quick, tensor_cores):
             fixture.seal, "seal", "triton-seal-int8", "int8/bf16", seal_events=events,
         )
 
+    fused = dispatch.fuse_append(fixture.batch, max(fixture.lengths))
+
     def pageturn_combined(copy):
-        fixture.append(copy)
-        result = fixture.decode(copy, choice)
+        if not fused:
+            fixture.append(copy)
+        result = fixture.decode(copy, choice, fused=fused)
         fixture.seal(copy)
         return result
 
@@ -205,7 +209,7 @@ def _variants(fixture, dispatch, tune, quick, tensor_cores):
         return run_bf16(copy)
 
     variants["pageturn-combined"] = Variant(
-        pageturn_combined, "combined", "append+mixed-attention+conditional-seal",
+        pageturn_combined, "combined", ("fused-" if fused else "") + "append+mixed-attention+conditional-seal",
         "int8/bf16", fixture.partials(choice).nbytes if choice.splits > 1 else 0,
         events, choice, fallback,
     )
@@ -454,7 +458,7 @@ def run_kernel_suite(
     run_dir: Path,
     *,
     tune: bool = False,
-    dispatch_path: Path = DEFAULT_DISPATCH,
+    dispatch_path: Path | None = None,
     quick: bool = False,
 ) -> dict:
     """Benchmark the selected suite and resume completed cases in the run directory."""
@@ -473,6 +477,8 @@ def run_kernel_suite(
     hardware = hardware_fingerprint(device) | {
         "l2_bytes": getattr(torch.cuda.get_device_properties(device), "L2_cache_size", None)
     }
+    if dispatch_path is None:
+        dispatch_path = DEFAULT_DISPATCH if tune else AUTO_DISPATCH
     dispatch = DecodeDispatch(device, Path(dispatch_path))
     try:
         for position, case in enumerate(cases, start=1):

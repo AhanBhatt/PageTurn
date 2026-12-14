@@ -40,7 +40,8 @@ def evaluate_pairs(
         for module in ("backends", "cache", "eval", "kernels", "model")
         for path in sorted((source / module).rglob("*.py"))
     }
-    dispatch = Path("configs/dispatch.json")
+    implementation["geometry.py"] = sha256(source / "geometry.py")
+    dispatch = Path("configs/dispatch_v11.json")
     model_hashes = verify_hashes(MODEL_PATH, read_lock()["model_sha256"])
     fingerprint = {
         **inputs,

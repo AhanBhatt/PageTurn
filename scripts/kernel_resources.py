@@ -74,13 +74,14 @@ def inspect():
         "hardware": hardware_fingerprint(device),
         "streaming_multiprocessors": properties.multi_processor_count,
         "maximum_threads_per_sm": properties.max_threads_per_multi_processor,
-        "dispatch_sha256": sha256(Path("configs/dispatch.json")),
+        "dispatch_sha256": sha256(Path("configs/dispatch_v11.json")),
         "method": "CUDA driver occupancy upper bound and static cubin resources, no counter access",
         "cases": {},
     }
     for name, (batch, length) in PROFILES.items():
         fixture = KernelFixture((length,) * batch, 17, "random", 0, device, tune=True)
         choice, fallback = dispatch.pick(batch, length)
+        fused = dispatch.fuse_append(batch, length)
         launches = []
 
         def observe(fn, *args, observed=launches, **kwargs):
@@ -89,13 +90,15 @@ def inspect():
             return compiled
 
         with patch.object(JITFunction, "run", observe):
-            fixture.append(0)
-            output = fixture.decode(0, choice)
+            if not fused:
+                fixture.append(0)
+            output = fixture.decode(0, choice, fused=fused)
             fixture.seal(0)
         torch.testing.assert_close(output, fixture.expected_mixed, rtol=0.02, atol=0.002)
         rows = [resource_info(kernel, grid, properties) for kernel, grid in launches]
         names = [row["kernel"] for row in rows]
-        expected = ["_append", "_decode_paged"]
+        expected = [] if fused else ["_append"]
+        expected.append("_decode_grouped" if choice.grouped else "_decode_paged")
         if choice.splits > 1:
             expected.append("_merge")
         if length % 64 == 0:

@@ -17,10 +17,11 @@ for tool in memcheck synccheck; do
         --kernel-name=kns=_copy_prefill \
         --kernel-name=kns=_pack \
         --kernel-name=kns=_decode_paged \
+        --kernel-name=kns=_decode_grouped \
         --kernel-name=kns=_merge \
         --log-file="$log" \
         "$VIRTUAL_ENV/bin/python" -m pytest -q --disable-warnings tests/gpu/test_kernels.py \
-        -k "exact_seal or full_tail or sanitizer_ragged_smoke"
+        tests/gpu/test_grouped.py -k "exact_seal or full_tail or sanitizer_ragged_smoke or sanitizer_grouped_smoke"
     cat -- "$log"
     grep -Fq "ERROR SUMMARY: 0 errors" "$log"
 done

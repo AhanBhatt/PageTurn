@@ -7,7 +7,7 @@ import torch
 from pageturn.cache.quantization import quantize_page
 from pageturn.cache.reference import attention
 from pageturn.kernels.append import append_tail, copy_prefill_pages, copy_prefill_tail
-from pageturn.kernels.decode import decode, decode_bf16, launch_decode_partials
+from pageturn.kernels.decode import SUPPORTED_SPLITS, decode, decode_bf16, launch_decode_partials
 from pageturn.kernels.merge import merge_partials
 from pageturn.kernels.seal import pack_pages, seal_pages
 
@@ -77,7 +77,7 @@ class KernelFixture:
         self.query = torch.randn((batch, H_Q, D), device=device, generator=rng).bfloat16()
         self.output = torch.empty_like(self.query)
         self.output_fp32 = torch.empty_like(self.query, dtype=torch.float32)
-        self.scratch = torch.empty((batch, H_Q, 16 * (D + 2)), device=device)
+        self.scratch = torch.empty((batch, H_Q, max(SUPPORTED_SPLITS) * (D + 2)), device=device)
         packed = []
         original = []
         last_pages = []
@@ -205,16 +205,20 @@ class KernelFixture:
             self.batch, H_Q, choice.splits, D + 2,
         )
 
-    def decode(self, copy, choice):
+    def decode(self, copy, choice, *, fused=False):
         scratch = self.partials(choice) if choice.splits > 1 else None
         return decode(
             *self._args(copy), **choice._asdict(), output=self.output, scratch=scratch,
+            append_k=self.k_current if fused else None, append_v=self.v_current if fused else None,
+            validate_metadata=False,
         )
 
     def decode_partials(self, copy, choice):
         launch_decode_partials(
             *self._args(copy), self.partials(choice),
-            num_warps=choice.num_warps, tile_tokens=choice.tile_tokens,
+            num_warps=choice.num_warps, tile_tokens=choice.tile_tokens, grouped=choice.grouped,
+            blocked=choice.blocked,
+            validate_metadata=False,
         )
 
     def merge(self, choice):

@@ -837,9 +837,7 @@ def build_report(root: Path, run_dir: Path, output: Path):
         raise ValueError(f"No completed release measurements under {root}")
     missing = [name for name in SECTIONS if name not in runs]
     sources = []
-    hardware = set()
     for name, (folder, meta) in runs.items():
-        hardware.add(meta["environment"].get("gpu") or "unreported")
         files = (
             "run.json",
             "summary.csv",
@@ -866,16 +864,16 @@ def build_report(root: Path, run_dir: Path, output: Path):
         parts.append("**Partial report.** Missing completed release runs for " + ", ".join(missing) + ".")
     parts.extend(
         [
-            "## Question and hardware",
+            "## Question and environment",
             (
                 "How much memory can an eager Qwen2.5-1.5B-Instruct runner save by compressing completed "
                 "KV pages, and what happens to capacity, latency and quality? The control uses the same "
                 "BF16 model, projections, positions and prompts with FlashInfer BF16 HND pages. It appends "
-                "directly into its final page and plans once per step across 28 layers. The development "
-                "comparison selected tensor cores."
+                "directly into its final page and shares its plan across 28 layers. This release "
+                "matrix uses tensor cores. The paired v1.1 comparison also measures CUDA cores."
             ),
-            "GPU, driver, device memory and power limit as recorded by NVIDIA.\n\n"
-            + "\n".join("- " + h for h in sorted(hardware)),
+            ("See the run manifests for local environment fingerprints. Published results use "
+            "[ENV-01](https://github.com/AhanBhatt/PageTurn#benchmark-environment)."),
             "## Design and numerical contract",
             (
                 "PageTurn combines paged KV storage with the asymmetric scale axes studied in "

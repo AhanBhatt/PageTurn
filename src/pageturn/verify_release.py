@@ -118,7 +118,7 @@ def _verify_manifest(run, project):
     _check(_hash(hashes.get("requirements.lock")) and all(map(_hash, hashes.values())),
            "invalid environment or dispatch input hashes")
     changed = [
-        name for name in ("requirements.lock", "configs/dispatch.json")
+        name for name in ("requirements.lock", "configs/dispatch.json", "configs/dispatch_v11.json")
         if name in hashes and (project / name).is_file() and hashes[name] != _digest(project / name)
     ]
     return changed
@@ -372,8 +372,10 @@ def _verify_inputs(path, run, project, task):
         _check(inputs["asset_lock"] == _digest(lock), "quality evidence uses a different asset lock")
     _check(inputs["implementation"] and all(map(_hash, inputs["implementation"].values())),
            "quality implementation hashes are missing")
-    if "configs/dispatch.json" in run["input_hashes"]:
-        _check(inputs["dispatch"] == run["input_hashes"]["configs/dispatch.json"],
+    hashes = run["input_hashes"]
+    dispatch = "configs/dispatch_v11.json" if "configs/dispatch_v11.json" in hashes else "configs/dispatch.json"
+    if dispatch in hashes:
+        _check(inputs["dispatch"] == hashes[dispatch],
                "quality dispatch fingerprint differs from the run manifest")
     return inputs, backends
 

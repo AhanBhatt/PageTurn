@@ -214,7 +214,8 @@ def validate_steps(ranges, matched, meta):
     require(all(row["end"] is not None and row["end"] > row["start"] for row in ranges), "invalid NVTX range")
     require(all(first["end"] <= second["start"] for first, second in pairwise(ranges)),
             "overlapping submission ranges")
-    page_turn = ["_append", "_decode_paged"]
+    page_turn = [] if meta.get("fused_append") else ["_append"]
+    page_turn.append("_decode_grouped" if meta["dispatch"].get("grouped") else "_decode_paged")
     splits = meta["dispatch"]["splits"]
     if splits > 1:
         page_turn.append("_merge")

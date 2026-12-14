@@ -29,6 +29,7 @@ def worker(name: str, repetitions: int) -> None:
     fixture = KernelFixture((length,) * batch, 17, "random", 0, device, tune=True)
     dispatch = DecodeDispatch(device)
     choice, fallback = dispatch.pick(batch, length)
+    fused = dispatch.fuse_append(batch, length)
     tensor_cores = True if dispatch.flashinfer_tensor_cores is None else dispatch.flashinfer_tensor_cores
     baseline, baseline_algorithm, baseline_workspace = fixture.flashinfer(tensor_cores)
 
@@ -37,8 +38,9 @@ def worker(name: str, repetitions: int) -> None:
         return baseline(0)
 
     def candidate_step():
-        fixture.append(0)
-        output = fixture.decode(0, choice)
+        if not fused:
+            fixture.append(0)
+        output = fixture.decode(0, choice, fused=fused)
         fixture.seal(0)
         return output
 
@@ -69,6 +71,7 @@ def worker(name: str, repetitions: int) -> None:
                 "layout": "random",
                 "hardware": hardware_fingerprint(device),
                 "dispatch": choice._asdict(),
+                "fused_append": fused,
                 "dispatch_fallback": fallback,
                 "flashinfer_algorithm": baseline_algorithm,
                 "flashinfer_tensor_cores": tensor_cores,
