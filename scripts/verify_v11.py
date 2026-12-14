@@ -89,6 +89,22 @@ def verify_inputs():
     require(read(RESULTS / "audit.json")["status"] == "verified", "Missing local audit")
     for tool in ("memcheck", "synccheck"):
         require("ERROR SUMMARY: 0 errors" in (RESULTS / f"sanitizer-{tool}.txt").read_text(), tool)
+    for model in ("qwen", "smollm2"):
+        folder = RESULTS / "generate" / model
+        run = read(folder / "run.json")
+        expected = read(Path("artifacts/assets.json"))
+        if model == "smollm2":
+            expected.update(read(Path("artifacts/assets-smollm2.json")))
+        require(run["assets"] == expected, f"Wrong generation checkpoint for {model}")
+        require(run["git_sha"] == revision and run["status"] == "completed", "Wrong generation receipt")
+        require(run["environment"] == manifest["environment"], "Generation environment mismatch")
+        generation = read(folder / "generation.json")
+        require(generation["model"] == model and generation["backend"] == "pageturn-int8", "Wrong runner")
+        require(len(generation["token_ids"][0]) == 128 and not generation["cancelled"], "Generation short")
+        require(generation["last_in_use_cache_stats"]["live_sealed_pages"] > 0, "Missing page seal")
+        require(not checks._jsonl(folder / "failures.jsonl"), "Generation failure")
+        final = checks._jsonl(folder / "raw.jsonl")[-1]
+        require(final["event_type"] == "pages_released" and final["live_cache_bytes"] == 0, "Live pages")
     for path in RESULTS.glob("*/run.json"):
         run = read(path)
         require(run["git_sha"] == revision and run["status"] == "completed", f"Wrong run {path}")

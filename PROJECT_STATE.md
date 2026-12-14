@@ -1,6 +1,6 @@
 # PageTurn v1.1 release candidate
 
-December 14, 2026. The new runtime and presentation candidate is [d865516](https://github.com/AhanBhatt/PageTurn/commit/d8655161a50c8e595468733637b00341252c3c1f). Full reproduction is running. No v1.1 release claim yet. The [v1.0.1 state](https://github.com/AhanBhatt/PageTurn/blob/v1.0.1/PROJECT_STATE.md), [original specification](docs/build_spec.md) and [published v1.0 measurements](artifacts/evidence) remain available. ENV-01 identifies the benchmark environment.
+December 14, 2026. The new runtime and presentation candidate is [d865516](https://github.com/AhanBhatt/PageTurn/commit/d8655161a50c8e595468733637b00341252c3c1f). The first reproduction finished with one audit failure. The release requires a second full run. The [v1.0.1 state](https://github.com/AhanBhatt/PageTurn/blob/v1.0.1/PROJECT_STATE.md), [original specification](docs/build_spec.md) and [published v1.0 measurements](artifacts/evidence) remain available. ENV-01 identifies the benchmark environment.
 
 ## Verified before the clean run
 
@@ -20,4 +20,6 @@ All 466 isolated fixtures passed with 5,358 operation measurements. In 462 hot f
 
 ## Remaining gates
 
-Complete the full GPU workflow, audit the ledger and measured records, verify fresh video and screenshots, publish the portable archive and report, then check the public tag, CI and release assets. The original hardware-specific evidence remains separate.
+The first run completed all quality, profiler, browser and video steps. The audit reported an invalid launch in batch8-long. The exact grouped kernel binary has STACK 240 and LOCAL 0. The previous check compared the driver's 240 local bytes per thread directly to the trace's zero static local bytes. A new capture of all 12 launch definitions matched their original binary digests and resource records. The updated audit verifies the separate binary fields, registers and Triton word counts. Rechecking the first captures with these dumps passed. The original ledger stays unchanged.
+
+A released page count in the movie was also mislabelled. Regression checks after release and cancellation now pass. Repeat the complete workflow from a second clean checkout and publish both sets of measurements. No kernel, execution, benchmark or threshold changes between runs. Verify portable records, media, examples, CI and release assets before publishing.

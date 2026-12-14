@@ -82,7 +82,23 @@ python -m pageturn.comparison artifacts/results/baseline artifacts/results/basel
 
 Run `python -m pageturn.verify_release --results assets/reproduction-<UTC>` on the original attempt before moving files. Only a verified attempt with a clean initial status and a complete passing ledger is eligible for archiving. The release team staged a fresh archive in the candidate checkout, then added the resulting evidence and documentation in the publication commit. Use a new archive location for independent work. The script refuses to overwrite an existing full archive.
 
-The portable copy omits host identity and static hardware fields. It preserves per-round timings, failures, memory usage and evaluation rows. Original hashes identify local profiler reports and original manifests. The environment fingerprint in each portable manifest refers to the source run. Its environment ID links to the benchmark description. The release charts can be regenerated in the final checkout with `python scripts/figures_v11.py`.
+To export a new verified run without overwriting the published archive, work from the checkout where the run finished. The original CLI events and both 128-token generations are included.
+
+```bash
+attempt=$(find assets -maxdepth 1 -type d -name 'reproduction-*' | sort | tail -1)
+test -n "$attempt" && test -f "$attempt/reproduction-steps.tsv"
+export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
+python -m pageturn.verify_release --results "$attempt"
+python scripts/archive_v11.py "$attempt" --destination "$attempt/portable"
+```
+
+The portable copy omits host identity and static hardware fields. It preserves per-round timings, failures, memory usage and evaluation rows. Original hashes identify local profiler reports and original manifests. The environment fingerprint in each portable manifest refers to the source run. Its environment ID links to the benchmark description. Regenerate the release tables and charts from the portable evidence in the final checkout. The documentation audit includes capture hashes, MP4 duration, subtitle timing, Markdown destinations and SVG references.
+
+```bash
+python scripts/report_v11.py
+python scripts/figures_v11.py
+python scripts/check_docs_v11.py --tracked
+```
 
 ## Asset changes
 

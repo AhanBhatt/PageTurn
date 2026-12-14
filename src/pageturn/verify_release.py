@@ -742,6 +742,26 @@ def _validate_counter_limit(profile_report, missing):
     return True
 
 
+def _verify_launch_resources(actual, compiled, case):
+    """Cross-check the CUDA driver, cubin and trace without conflating stack and LOCAL."""
+    local = compiled["local_bytes_per_thread"]
+    if "cubin_resource_usage" in compiled:
+        usage = compiled["cubin_resource_usage"]
+        name = re.escape(compiled["kernel"])
+        match = re.search(rf"Function\s+{name}:\s+REG:(\d+) STACK:(\d+) SHARED:\d+ LOCAL:(\d+)\b", usage)
+        _check(match is not None, f"missing cubin resource fields in {case}")
+        registers, stack, static_local = map(int, match.groups())
+        _check(registers == compiled["registers_per_thread"], f"cubin registers differ in {case}")
+        _check(local == stack + static_local == 4 * compiled["triton_local_words"],
+               f"driver and cubin local storage differ in {case}")
+        local = static_local
+    # Historical captures have no cubin dump. Keep the original strict comparison for those rows.
+    _check(actual["grid_blocks"] == compiled["blocks"] and actual["local_bytes_per_thread"] == local
+           and all(actual[field] == compiled[field] for field in (
+               "threads_per_block", "registers_per_thread", "dynamic_shared_bytes_per_block",
+           )), f"launch resources differ in {case}")
+
+
 def _verify_timelines(folder, *, denied):
     cases = PROFILE_CASES
     resources = _json(folder / "kernel-resources.json")["cases"]
@@ -769,12 +789,7 @@ def _verify_timelines(folder, *, denied):
                    f"unexpected kernel order in {case}")
             if backend == "pageturn-int8":
                 for actual, compiled in zip(step["launches"], rows, strict=True):
-                    _check(actual["grid_blocks"] == compiled["blocks"] and all(
-                        actual[field] == compiled[field] for field in (
-                            "threads_per_block", "registers_per_thread",
-                            "dynamic_shared_bytes_per_block", "local_bytes_per_thread",
-                        )
-                    ), f"launch resources differ in {case}")
+                    _verify_launch_resources(actual, compiled, case)
         database = folder / Path(timeline["database"]).name
         _check(_digest(database) == timeline["database_sha256"], f"bad timeline input for {case}")
     return profiles

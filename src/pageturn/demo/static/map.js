@@ -90,8 +90,9 @@ export function drawMap(event, animate) {
   const { result, start, total } = pages(event);
   const seal = event.event_type === "page_sealed" ? event : null;
   $("sealed-key").hidden = event.backend !== PT;
-  $("window").textContent = total > result.length - Number(event.backend === PT)
-    ? `L${pad(start)}–L${pad(start + result.length - 1 - Number(event.backend === PT))} of ${count(total)} reserved`
+  const shown = result.filter(page => page.index !== "tail").length;
+  $("window").textContent = total > shown
+    ? `L${pad(start)}–L${pad(start + shown - 1)} of ${count(total)} reserved`
     : `${count(total)} reserved ${total === 1 ? "page" : "pages"}`;
   holder.classList.toggle("released", result.length === 0);
   if (!result.length) {

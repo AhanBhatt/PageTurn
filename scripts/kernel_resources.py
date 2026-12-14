@@ -46,9 +46,11 @@ def resource_info(kernel, grid, properties):
     with TemporaryDirectory() as directory:
         path = Path(directory) / "kernel.cubin"
         path.write_bytes(image)
+        usage = subprocess.check_output(["cuobjdump", "--dump-resource-usage", str(path)], text=True)
         sass = subprocess.check_output(["cuobjdump", "--dump-sass", str(path)], text=True)
     return {
         "kernel": kernel.name,
+        "cubin_resource_usage": usage.strip(),
         "cubin_sha256": hashlib.sha256(image).hexdigest(),
         "grid": list(grid),
         "blocks": math.prod(grid),

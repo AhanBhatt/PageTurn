@@ -126,6 +126,17 @@ def archive(root):
             for path in folder.rglob("*.json"):
                 if path.name.startswith(("model_", "adapter-", "cross-kernel-", "fp8-projections-")):
                     save_file(path, dest / name / path.name)
+    for source in (root / "generate").glob("*/run.json"):
+        run = json.loads(source.read_text())
+        model = run["configuration"]["model"]
+        if model not in ("qwen", "smollm2") or run["git_sha"] != commit or run["status"] != "completed":
+            raise ValueError("Unexpected generation receipt")
+        target = dest / "generate" / model
+        target.mkdir(parents=True)
+        for name in ("run.json", "generation.json", "summary.csv", "raw.jsonl", "failures.jsonl"):
+            path = source.with_name(name)
+            inputs[f"generate/{model}/{name}"] = sha256(path)
+            save_file(path, target / name)
     for path in (root / "profiles/release").glob("*"):
         if path.suffix in (".ncu-rep", ".nsys-rep", ".sqlite", ".json"):
             inputs[f"profiles/{path.name}"] = sha256(path)
@@ -164,5 +175,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("attempt", type=Path)
     parser.add_argument("--stage-ui", action="store_true")
+    parser.add_argument("--destination", type=Path, default=PUBLIC, help="Fresh archive directory")
     args = parser.parse_args()
+    PUBLIC = args.destination
     (stage_ui if args.stage_ui else archive)(args.attempt)

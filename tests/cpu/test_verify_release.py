@@ -15,6 +15,7 @@ from pageturn.verify_release import (
     _digest,
     _expected_kernels,
     _fingerprint,
+    _verify_launch_resources,
     _verify_timing_steps,
     audit,
 )
@@ -341,6 +342,25 @@ def test_audit_requires_all_model_controls_and_keeps_cross_kernel_failure(tmp_pa
     report = audit(root)
     assert "test-gpu" in report["invalid_checks"]
     assert any("actual_bf16_pages_sdpa_vs_native_sdpa" in item for item in report["diagnostics"])
+
+
+def test_verify_launch_distinguishes_stack_from_static_local_storage():
+    launch = {"grid_blocks": 256, "local_bytes_per_thread": 0, "registers_per_thread": 255,
+              "dynamic_shared_bytes_per_block": 22528, "threads_per_block": 64}
+    compiled = dict(launch, blocks=256, kernel="_decode_grouped", triton_local_words=60,
+                    local_bytes_per_thread=240,
+                    cubin_resource_usage="Function _decode_grouped:\n  REG:255 STACK:240 SHARED:1024 LOCAL:0")
+    _verify_launch_resources(launch, compiled, "batch8-long")
+    for key in ("local_bytes_per_thread", "registers_per_thread", "triton_local_words", "blocks"):
+        with pytest.raises(ValueError):
+            _verify_launch_resources(launch, dict(compiled, **{key: compiled[key] + 1}), "bad")
+    with pytest.raises(ValueError):
+        _verify_launch_resources(dict(launch, local_bytes_per_thread=240), compiled, "bad")
+    with pytest.raises(ValueError):
+        _verify_launch_resources(launch, dict(compiled, cubin_resource_usage=""), "bad")
+    del compiled["cubin_resource_usage"]
+    with pytest.raises(ValueError):
+        _verify_launch_resources(launch, compiled, "historical")
 
 
 def test_counter_exception_needs_all_paired_traces_and_matching_resources(tmp_path):
