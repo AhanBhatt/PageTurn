@@ -208,4 +208,5 @@ class KernelFixture:
         def run(copy):
             return wrapper.run(self.query, self.bf16_cache[copy], out=self.output)
 
-        return run, wrapper.resolved_backend
+        workspace = self.flashinfer_workspace.nbytes + wrapper._int_workspace_buffer.nbytes
+        return run, wrapper.resolved_backend, workspace

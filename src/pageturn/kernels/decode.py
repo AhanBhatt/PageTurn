@@ -80,7 +80,7 @@ def _decode_paged(
                 query, keys, values, valid, maximum, normalizer, numerator, SCALE,
             )
 
-    if INT8_PAGES:
+    if INT8_PAGES:  # noqa: SIM102 - eliminate the tail branch for the BF16 specialization
         if (lower <= page_count) & (page_count < upper):
             tail_head = slot * H_KV + kv_head
             for tile in tl.static_range(P // TILE):

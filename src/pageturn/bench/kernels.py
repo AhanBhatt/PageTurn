@@ -22,7 +22,7 @@ from pageturn.kernels.dispatch import (
     hardware_fingerprint,
 )
 
-from .kernel_fixture import FLASHINFER_WORKSPACE_BYTES, P, KernelFixture
+from .kernel_fixture import PAGE_BYTES_BF16, PAGE_BYTES_INT8, KernelFixture, P
 
 
 @dataclass(frozen=True)
@@ -146,15 +146,15 @@ def _variants(fixture, dispatch, tune, quick, tensor_cores):
             choice = DecodeChoice(splits, warps, tile)
             variants[f"pageturn-s{splits}-w{warps}-t{tile}"] = _mixed_schedule(fixture, choice)
         for use_tc in (False, True):
-            run, algorithm = fixture.flashinfer(use_tc)
+            run, algorithm, workspace = fixture.flashinfer(use_tc)
             name = "flashinfer-tensor-cores" if use_tc else "flashinfer-cuda-cores"
-            variants[name] = Variant(run, "attention", algorithm, "bf16", FLASHINFER_WORKSPACE_BYTES)
+            variants[name] = Variant(run, "attention", algorithm, "bf16", workspace)
         return variants
 
     choice, fallback = dispatch.pick(fixture.batch, max(fixture.lengths))
-    run_bf16, algorithm = fixture.flashinfer(tensor_cores)
+    run_bf16, algorithm, workspace = fixture.flashinfer(tensor_cores)
     variants["flashinfer-bf16"] = Variant(
-        run_bf16, "attention", algorithm, "bf16", FLASHINFER_WORKSPACE_BYTES,
+        run_bf16, "attention", algorithm, "bf16", workspace,
     )
     variants["pageturn-dispatch"] = _mixed_schedule(fixture, choice, fallback=fallback)
     variants["pageturn-nonsplit"] = _mixed_schedule(fixture, DEFAULT_CHOICE)
@@ -197,7 +197,7 @@ def _variants(fixture, dispatch, tune, quick, tensor_cores):
         events, choice, fallback,
     )
     variants["flashinfer-bf16-combined"] = Variant(
-        bf16_combined, "combined", f"append+{algorithm}", "bf16", FLASHINFER_WORKSPACE_BYTES,
+        bf16_combined, "combined", f"append+{algorithm}", "bf16", workspace,
     )
     return variants
 
@@ -228,6 +228,12 @@ def _case_result(case, timing, config, tune, quick, dispatch, hardware, device):
         ) * fixture.copies
         if variant.operation == "split-merge":
             working_set = variant.workspace
+        elif variant.operation == "append":
+            working_set = fixture.batch * PAGE_BYTES_BF16 // P * fixture.copies
+        elif variant.operation == "seal":
+            working_set = variant.seal_events * (PAGE_BYTES_BF16 + PAGE_BYTES_INT8) * fixture.copies
+        elif variant.operation == "combined":
+            working_set += variant.seal_events * PAGE_BYTES_INT8 * fixture.copies
         baseline = (
             "flashinfer-bf16-combined" if variant.operation == "combined" else "flashinfer-bf16"
         )
@@ -310,14 +316,18 @@ def _write_summary(run_dir, latest, hardware, planned, quick, tune):
         f"Recorded {len(latest)} of {planned} planned cases. {passed} passed numerical checks.",
         f"The run contains {len(rows)} operation measurements on {hardware['device']}.",
         "",
-        "Each timed round uses CUDA events around preallocated eager launches. FlashInfer "
-        "planning and pre-timing verification are outside steady-state timing. The split attention "
-        "measurement includes partials and merge. The combined PageTurn measurement includes append "
-        "and every required seal.",
+        (
+            "Each timed round uses CUDA events around preallocated eager launches. FlashInfer "
+            "planning and pre-timing verification are outside steady-state timing. The split attention "
+            "measurement includes partials and merge. The combined PageTurn measurement includes append "
+            "and every required seal."
+        ),
         "",
         "Paired intervals bootstrap the median of per-round ratios with 1,000 resamples.",
-        "The rotating mode cycles distinct device allocations of populated cache payload. The "
-        "split-merge row reuses the compact partial-state buffer intentionally.",
+        (
+            "The rotating mode cycles distinct device regions of populated cache payload. "
+            "The split-merge row reuses the compact partial-state buffer."
+        ),
     ]
     if quick:
         report.extend(["", "Quick run. Its smaller case and timing settings are recorded in the raw output."])

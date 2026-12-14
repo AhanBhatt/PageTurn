@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "hardware": {
+    "device": "NVIDIA GeForce RTX 5070 Laptop GPU",
+    "compute_capability": [
+      12,
+      0
+    ],
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "triton": "3.6.0"
+  },
+  "length_policy": "first ceiling for the active batch; unmatched shapes use the validated non-split default",
+  "development_run": "artifacts/results/tune/20261214T021407.995623Z",
+  "flashinfer_tensor_cores": true,
+  "flashinfer_tensor_over_cuda_geomean": 0.7690756039695233,
+  "choices": [
+    {
+      "batch": 1,
+      "splits": 1,
+      "num_warps": 4,
+      "tile_tokens": 64,
+      "median_us": 19.141334295272827,
+      "length": 512
+    },
+    {
+      "batch": 1,
+      "splits": 8,
+      "num_warps": 4,
+      "tile_tokens": 64,
+      "median_us": 28.55573296546936,
+      "length": 2048
+    },
+    {
+      "batch": 1,
+      "splits": 16,
+      "num_warps": 4,
+      "tile_tokens": 64,
+      "median_us": 53.19360097249349,
+      "length": 8192
+    },
+    {
+      "batch": 1,
+      "splits": 16,
+      "num_warps": 4,
+      "tile_tokens": 64,
+      "median_us": 100.01386801401775,
+      "length": 16384
+    },
+    {
+      "batch": 2,
+      "splits": 1,
+      "num_warps": 4,
+      "tile_tokens": 64,
+      "median_us": 17.364267508188885,
+      "length": 512
+    },
+    {
+      "batch": 2,
+      "splits": 8,
+      "num_warps": 4,
+      "tile_tokens": 64,
+      "median_us": 37.19679911931356,
+      "length": 2048
+    },
+    {
+      "batch": 2,
+      "splits": 16,
+      "num_warps": 4,
+      "tile_tokens": 64,
+      "median_us": 90.3007984161377,
+      "length": 8192
+    },
+    {
+      "batch": 2,
+      "splits": 16,
+      "num_warps": 4,
+      "tile_tokens": 64,
+      "median_us": 191.3141409556071,
+      "length": 16384
+    },
+    {
+      "batch": 4,
+      "splits": 1,
+      "num_warps": 4,
+      "tile_tokens": 64,
+      "median_us": 20.93440095583598,
+      "length": 512
+    },
+    {
+      "batch": 4,
+      "splits": 16,
+      "num_warps": 4,
+      "tile_tokens": 64,
+      "median_us": 48.85119994481405,
+      "length": 2048
+    },
+    {
+      "batch": 4,
+      "splits": 8,
+      "num_warps": 4,
+      "tile_tokens": 64,
+      "median_us": 184.42452748616537,
+      "length": 8192
+    },
+    {
+      "batch": 4,
+      "splits": 16,
+      "num_warps": 4,
+      "tile_tokens": 64,
+      "median_us": 366.0789489746094,
+      "length": 16384
+    },
+    {
+      "batch": 8,
+      "splits": 1,
+      "num_warps": 4,
+      "tile_tokens": 64,
+      "median_us": 28.120533625284832,
+      "length": 512
+    },
+    {
+      "batch": 8,
+      "splits": 16,
+      "num_warps": 4,
+      "tile_tokens": 64,
+      "median_us": 89.02933597564697,
+      "length": 2048
+    },
+    {
+      "batch": 8,
+      "splits": 16,
+      "num_warps": 4,
+      "tile_tokens": 64,
+      "median_us": 360.4458808898926,
+      "length": 8192
+    },
+    {
+      "batch": 8,
+      "splits": 16,
+      "num_warps": 4,
+      "tile_tokens": 64,
+      "median_us": 726.3605117797852,
+      "length": 16384
+    }
+  ]
+}
