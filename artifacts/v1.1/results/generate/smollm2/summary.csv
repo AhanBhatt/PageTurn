@@ -1,0 +1,2 @@
+model,backend,batch,input_tokens,output_tokens,ttft_ms,median_step_ms,decode_seals,elapsed_ms,final_live_bytes
+smollm2,pageturn-int8,1,40,128,1910.0396359990555,13.111999000102514,2,3632.0600509989163,0

@@ -106,7 +106,7 @@ for the production BF16 control. The [conditional likelihood
 evaluation](../artifacts/evidence/eval-conditional-ppl) uses that same
 control to measure the effect of compression on the actual decode path.
 
-## Held-out timing
+### Held-out timing
 
 [All 466 one-layer fixtures](../artifacts/evidence/bench-kernels)
 completed with 5,358 operation records. The median paired ratio of
@@ -134,7 +134,7 @@ can be dominated by clock variation and host dispatch. The much larger
 16K penalty coincides with dispatch crossing into the non-split path
 after output one.
 
-## Why fixed-scale FP8 regressed
+### Why fixed-scale FP8 regressed
 
 The [validation-only probe](../artifacts/evidence/fp8-diagnostic.json)
 used the frozen E4M3FN implementation after the held-out run. It
@@ -164,11 +164,11 @@ this exact fixed-scale implementation.
 python scripts/diagnose_fp8.py --output artifacts/results/fp8-diagnostic.json
 ```
 
-## Where the memory savings went
+### Where the memory savings went
 
-The [four hardware profiles](technical_report.md#measured-hardware-counters)
+The [four hardware profiles](https://github.com/AhanBhatt/PageTurn/blob/v1.0.1/docs/technical_report.md#measured-hardware-counters)
 pair each attention launch with the matching backend, shape and NVTX range.
-The batch-1 short attention grid has only 12 blocks for 36 SMs. Measured
+The batch-1 short attention grid has only 12 blocks on ENV-01. Measured
 occupancy was 8.41%. At 8,191 visible tokens, 16 splits expose 192 blocks,
 and achieved occupancy rises to 26.14% against the compiled 33.3% ceiling.
 At batch 8 it reaches 32.30%. All three kernels used 128 registers per

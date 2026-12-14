@@ -1,0 +1,83 @@
+1
+00:00:00,000 --> 00:00:05,000
+PageTurn keeps a mutable BF16 tail beside compressed pages of past keys and values.
+
+2
+00:00:05,000 --> 00:00:09,000
+This recorded request reserves space for three sealed pages and a separate BF16 tail.
+
+3
+00:00:09,000 --> 00:00:13,000
+Of 63 prompt tokens, the first 62 enter the cache during prefill.
+
+4
+00:00:13,000 --> 00:00:18,000
+The final prompt token goes through decode to predict the first continuation token.
+
+5
+00:00:18,000 --> 00:00:23,000
+At token 64, attention reads the full BF16 tail before PageTurn seals it as INT8.
+
+6
+00:00:23,000 --> 00:00:29,300
+Each tile is one token. The tail refills as the model generates text.
+
+7
+00:00:29,300 --> 00:00:33,300
+Another page fills. The amber markers let you jump directly to each seal.
+
+8
+00:00:33,300 --> 00:00:39,700
+Keys use per-channel scales. Values use per-token scales within each KV head.
+
+9
+00:00:39,700 --> 00:00:42,800
+Subsequent steps attend directly to compressed history and the new tail.
+
+10
+00:00:42,800 --> 00:00:46,800
+The last prediction ends the request. Releasing its pages returns live cache bytes to zero.
+
+11
+00:00:46,800 --> 00:00:50,800
+The paired FlashInfer run keeps all pages in BF16.
+
+12
+00:00:50,800 --> 00:00:55,800
+The 8K replay shows the most recent mappings. The full page table is available below.
+
+13
+00:00:55,800 --> 00:01:01,800
+Compare aligns sequential runs by step. Each seal reduces the live bytes of the INT8 cache.
+
+14
+00:01:01,800 --> 00:01:06,800
+Both 8K runs consume the same continuation. Live KV excludes unused arena space and weights.
+
+15
+00:01:06,800 --> 00:01:12,800
+With the same 512 MiB cache budget, the two backends can admit different batch sizes.
+
+16
+00:01:12,800 --> 00:01:18,800
+The v1.1 cache results compare INT8 with the fastest of three FlashInfer BF16 modes.
+
+17
+00:01:18,800 --> 00:01:24,800
+Full-model timings include the rest of the decoder. Positive changes favor FlashInfer.
+
+18
+00:01:24,800 --> 00:01:29,800
+SmolLM2 uses a different adapter and shorter contexts. Each row has its own baseline.
+
+19
+00:01:29,800 --> 00:01:34,800
+The archived v1.0 decode matrix retains the earlier regressions for comparison.
+
+20
+00:01:34,800 --> 00:01:40,800
+The quality checks track conditional perplexity and retrieval separately.
+
+21
+00:01:40,800 --> 00:01:45,800
+Use recorded replay to explore offline, or select Live GPU to run a prompt locally.

@@ -1,0 +1,52 @@
+{
+  "flashinfer-bf16": {
+    "cache": {
+      "live_cache_bytes": 939495424,
+      "reserved_cache_bytes": 1073481748,
+      "workspace_bytes": 142606336,
+      "torch_allocated_bytes": 4314267648,
+      "torch_reserved_bytes": 6457131008,
+      "algorithm": "fa2",
+      "tensor_cores": true,
+      "plans": 5,
+      "plan_reuses": 251,
+      "fixed_split_size": null,
+      "disable_split_kv": false
+    },
+    "live_before_final_release": 939495424,
+    "dispatch_fallback_steps": [],
+    "algorithms": [
+      "fa2"
+    ],
+    "peak_torch_allocated_bytes": 4963966464,
+    "peak_torch_reserved_bytes": 6457131008,
+    "elapsed_ms": 9971.653605998654
+  },
+  "pageturn-int8": {
+    "cache": {
+      "live_cache_bytes": 492630024,
+      "reserved_cache_bytes": 1073180900,
+      "cache_metadata_bytes": 16612,
+      "live_sealed_pages": 511,
+      "live_tail_tokens": 63,
+      "reserved_physical_pages": 512,
+      "workspace_bytes": 798720,
+      "torch_allocated_bytes": 4171896832,
+      "torch_reserved_bytes": 5259657216,
+      "algorithm": "triton-split-online-softmax",
+      "last_split_count": 128,
+      "grouped": true,
+      "fused_append": false,
+      "dispatch_fallback": false
+    },
+    "live_before_final_release": 492630024,
+    "dispatch_fallback_steps": [],
+    "algorithms": [
+      "triton-split-online-softmax"
+    ],
+    "peak_torch_allocated_bytes": 4822642688,
+    "peak_torch_reserved_bytes": 5259657216,
+    "elapsed_ms": 9958.777615000145
+  },
+  "live_cache_reduction": 0.47564404102941116
+}

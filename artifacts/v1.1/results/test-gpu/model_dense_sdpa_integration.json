@@ -1,0 +1,153 @@
+{
+  "cases": [
+    {
+      "prompt_length": 1,
+      "teacher_forced_steps": 64,
+      "metrics": {
+        "relative_l2": 0.0,
+        "mean_abs": 0.0,
+        "max_abs": 0.0
+      }
+    },
+    {
+      "prompt_length": 2,
+      "teacher_forced_steps": 64,
+      "metrics": {
+        "relative_l2": 0.0,
+        "mean_abs": 0.0,
+        "max_abs": 0.0
+      }
+    },
+    {
+      "prompt_length": 7,
+      "teacher_forced_steps": 64,
+      "metrics": {
+        "relative_l2": 0.0,
+        "mean_abs": 0.0,
+        "max_abs": 0.0
+      }
+    },
+    {
+      "prompt_length": 17,
+      "teacher_forced_steps": 64,
+      "metrics": {
+        "relative_l2": 0.0,
+        "mean_abs": 0.0,
+        "max_abs": 0.0
+      }
+    },
+    {
+      "prompt_length": 31,
+      "teacher_forced_steps": 64,
+      "metrics": {
+        "relative_l2": 0.0,
+        "mean_abs": 0.0,
+        "max_abs": 0.0
+      }
+    },
+    {
+      "prompt_length": 63,
+      "teacher_forced_steps": 64,
+      "metrics": {
+        "relative_l2": 0.0,
+        "mean_abs": 0.0,
+        "max_abs": 0.0
+      }
+    },
+    {
+      "prompt_length": 64,
+      "teacher_forced_steps": 64,
+      "metrics": {
+        "relative_l2": 0.0,
+        "mean_abs": 0.0,
+        "max_abs": 0.0
+      }
+    },
+    {
+      "prompt_length": 65,
+      "teacher_forced_steps": 64,
+      "metrics": {
+        "relative_l2": 0.0,
+        "mean_abs": 0.0,
+        "max_abs": 0.0
+      }
+    },
+    {
+      "prompt_length": 95,
+      "teacher_forced_steps": 64,
+      "metrics": {
+        "relative_l2": 0.0,
+        "mean_abs": 0.0,
+        "max_abs": 0.0
+      }
+    },
+    {
+      "prompt_length": 127,
+      "teacher_forced_steps": 64,
+      "metrics": {
+        "relative_l2": 0.0,
+        "mean_abs": 0.0,
+        "max_abs": 0.0
+      }
+    },
+    {
+      "prompt_length": 128,
+      "teacher_forced_steps": 64,
+      "metrics": {
+        "relative_l2": 0.0,
+        "mean_abs": 0.0,
+        "max_abs": 0.0
+      }
+    },
+    {
+      "prompt_length": 129,
+      "teacher_forced_steps": 64,
+      "metrics": {
+        "relative_l2": 0.0,
+        "mean_abs": 0.0,
+        "max_abs": 0.0
+      }
+    },
+    {
+      "prompt_length": 179,
+      "teacher_forced_steps": 64,
+      "metrics": {
+        "relative_l2": 0.0,
+        "mean_abs": 0.0,
+        "max_abs": 0.0
+      }
+    },
+    {
+      "prompt_length": 257,
+      "teacher_forced_steps": 64,
+      "metrics": {
+        "relative_l2": 0.0,
+        "mean_abs": 0.0,
+        "max_abs": 0.0
+      }
+    },
+    {
+      "prompt_length": 383,
+      "teacher_forced_steps": 64,
+      "metrics": {
+        "relative_l2": 0.0,
+        "mean_abs": 0.0,
+        "max_abs": 0.0
+      }
+    },
+    {
+      "prompt_length": 512,
+      "teacher_forced_steps": 64,
+      "metrics": {
+        "relative_l2": 0.0,
+        "mean_abs": 0.0,
+        "max_abs": 0.0
+      }
+    }
+  ],
+  "worst": {
+    "relative_l2": 0.0,
+    "mean_abs": 0.0,
+    "max_abs": 0.0
+  }
+}

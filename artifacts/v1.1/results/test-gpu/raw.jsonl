@@ -1,0 +1,1 @@
+{"command": ["$VIRTUAL_ENV/bin/python", "-m", "pytest", "-q", "-s", "tests/gpu", "--junit-xml=artifacts/results/test/20261214T183736.441642Z/pytest.xml", "--basetemp=artifacts/results/test/20261214T183736.441642Z/pytest-work"], "exit_code": 0}

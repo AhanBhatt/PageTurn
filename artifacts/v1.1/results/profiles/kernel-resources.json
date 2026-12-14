@@ -1,0 +1,300 @@
+{
+  "dispatch_sha256": "7891d7ff76a55e24d66179c00197b21682b060cc08aab66d97b8674bec100d8f",
+  "method": "CUDA driver occupancy upper bound and static cubin resources, no counter access",
+  "cases": {
+    "batch1-short": {
+      "batch": 1,
+      "length": 511,
+      "seed": 17,
+      "layout": "random",
+      "choice": {
+        "splits": 8,
+        "num_warps": 4,
+        "tile_tokens": 64,
+        "grouped": true,
+        "blocked": false
+      },
+      "fallback": false,
+      "launches": [
+        {
+          "kernel": "_append",
+          "cubin_resource_usage": "Resource usage:\n Common:\n  GLOBAL:0\n Function _append:\n  REG:17 STACK:0 SHARED:0 LOCAL:0 CONSTANT[0]:960 TEXTURE:0 SURFACE:0 SAMPLER:0",
+          "cubin_sha256": "ee17eac1d823fb85076ebe4453b39a3686097321e24a02549b83d66afab02252",
+          "grid": [
+            1,
+            2
+          ],
+          "blocks": 2,
+          "threads_per_block": 128,
+          "registers_per_thread": 17,
+          "dynamic_shared_bytes_per_block": 0,
+          "local_bytes_per_thread": 0,
+          "triton_local_words": 0,
+          "local_load_instructions_static": 0,
+          "local_store_instructions_static": 0,
+          "max_resident_blocks_per_sm": 12,
+          "theoretical_occupancy": 1.0
+        },
+        {
+          "kernel": "_decode_grouped",
+          "cubin_resource_usage": "Resource usage:\n Common:\n  GLOBAL:0\n Function _decode_grouped:\n  REG:255 STACK:0 SHARED:1024 LOCAL:0 CONSTANT[0]:1008 TEXTURE:0 SURFACE:0 SAMPLER:0",
+          "cubin_sha256": "fa3cc430a46948beff5212775659ea0e6cc197d233a9d58c7493d09f94ba84b5",
+          "grid": [
+            8,
+            2,
+            1
+          ],
+          "blocks": 16,
+          "threads_per_block": 128,
+          "registers_per_thread": 255,
+          "dynamic_shared_bytes_per_block": 22528,
+          "local_bytes_per_thread": 0,
+          "triton_local_words": 0,
+          "local_load_instructions_static": 0,
+          "local_store_instructions_static": 0,
+          "max_resident_blocks_per_sm": 2,
+          "theoretical_occupancy": 0.16666666666666666
+        },
+        {
+          "kernel": "_merge",
+          "cubin_resource_usage": "Resource usage:\n Common:\n  GLOBAL:0\n Function _merge:\n  REG:36 STACK:0 SHARED:1024 LOCAL:0 CONSTANT[0]:928 TEXTURE:0 SURFACE:0 SAMPLER:0",
+          "cubin_sha256": "baf2f620f8831cc2da97ecd5965ee023e7f51ed1dd543cfc673f0c78120a9421",
+          "grid": [
+            12
+          ],
+          "blocks": 12,
+          "threads_per_block": 128,
+          "registers_per_thread": 36,
+          "dynamic_shared_bytes_per_block": 1024,
+          "local_bytes_per_thread": 0,
+          "triton_local_words": 0,
+          "local_load_instructions_static": 0,
+          "local_store_instructions_static": 0,
+          "max_resident_blocks_per_sm": 12,
+          "theoretical_occupancy": 1.0
+        }
+      ]
+    },
+    "batch1-long": {
+      "batch": 1,
+      "length": 8191,
+      "seed": 17,
+      "layout": "random",
+      "choice": {
+        "splits": 32,
+        "num_warps": 4,
+        "tile_tokens": 64,
+        "grouped": true,
+        "blocked": false
+      },
+      "fallback": false,
+      "launches": [
+        {
+          "kernel": "_decode_grouped",
+          "cubin_resource_usage": "Resource usage:\n Common:\n  GLOBAL:0\n Function _decode_grouped:\n  REG:255 STACK:0 SHARED:1024 LOCAL:0 CONSTANT[0]:1024 TEXTURE:0 SURFACE:0 SAMPLER:0",
+          "cubin_sha256": "cf4e9518b2b74ffef6606e637fdbf9bd7f72bea4e24c6335c7b063e7f3bb2825",
+          "grid": [
+            32,
+            2,
+            1
+          ],
+          "blocks": 64,
+          "threads_per_block": 128,
+          "registers_per_thread": 255,
+          "dynamic_shared_bytes_per_block": 36864,
+          "local_bytes_per_thread": 0,
+          "triton_local_words": 0,
+          "local_load_instructions_static": 0,
+          "local_store_instructions_static": 0,
+          "max_resident_blocks_per_sm": 2,
+          "theoretical_occupancy": 0.16666666666666666
+        },
+        {
+          "kernel": "_merge",
+          "cubin_resource_usage": "Resource usage:\n Common:\n  GLOBAL:0\n Function _merge:\n  REG:48 STACK:0 SHARED:1024 LOCAL:0 CONSTANT[0]:928 TEXTURE:0 SURFACE:0 SAMPLER:0",
+          "cubin_sha256": "f8b72c82117eba0840bc0e145d03715b902dd4b405ee31bcc517e4cb4b7398bc",
+          "grid": [
+            12
+          ],
+          "blocks": 12,
+          "threads_per_block": 128,
+          "registers_per_thread": 48,
+          "dynamic_shared_bytes_per_block": 1024,
+          "local_bytes_per_thread": 0,
+          "triton_local_words": 0,
+          "local_load_instructions_static": 0,
+          "local_store_instructions_static": 0,
+          "max_resident_blocks_per_sm": 10,
+          "theoretical_occupancy": 0.8333333333333334
+        }
+      ]
+    },
+    "batch8-long": {
+      "batch": 8,
+      "length": 8191,
+      "seed": 17,
+      "layout": "random",
+      "choice": {
+        "splits": 16,
+        "num_warps": 2,
+        "tile_tokens": 64,
+        "grouped": true,
+        "blocked": false
+      },
+      "fallback": false,
+      "launches": [
+        {
+          "kernel": "_append",
+          "cubin_resource_usage": "Resource usage:\n Common:\n  GLOBAL:0\n Function _append:\n  REG:17 STACK:0 SHARED:0 LOCAL:0 CONSTANT[0]:960 TEXTURE:0 SURFACE:0 SAMPLER:0",
+          "cubin_sha256": "ee17eac1d823fb85076ebe4453b39a3686097321e24a02549b83d66afab02252",
+          "grid": [
+            8,
+            2
+          ],
+          "blocks": 16,
+          "threads_per_block": 128,
+          "registers_per_thread": 17,
+          "dynamic_shared_bytes_per_block": 0,
+          "local_bytes_per_thread": 0,
+          "triton_local_words": 0,
+          "local_load_instructions_static": 0,
+          "local_store_instructions_static": 0,
+          "max_resident_blocks_per_sm": 12,
+          "theoretical_occupancy": 1.0
+        },
+        {
+          "kernel": "_decode_grouped",
+          "cubin_resource_usage": "Resource usage:\n Common:\n  GLOBAL:0\n Function _decode_grouped:\n  REG:255 STACK:240 SHARED:1024 LOCAL:0 CONSTANT[0]:1008 TEXTURE:0 SURFACE:0 SAMPLER:0",
+          "cubin_sha256": "db46212443ee695bd8bbd1735e14e74e2e5418551e2e815d36c620a5b38f60fd",
+          "grid": [
+            16,
+            2,
+            8
+          ],
+          "blocks": 256,
+          "threads_per_block": 64,
+          "registers_per_thread": 255,
+          "dynamic_shared_bytes_per_block": 22528,
+          "local_bytes_per_thread": 240,
+          "triton_local_words": 60,
+          "local_load_instructions_static": 57,
+          "local_store_instructions_static": 57,
+          "max_resident_blocks_per_sm": 4,
+          "theoretical_occupancy": 0.16666666666666666
+        },
+        {
+          "kernel": "_merge",
+          "cubin_resource_usage": "Resource usage:\n Common:\n  GLOBAL:0\n Function _merge:\n  REG:40 STACK:0 SHARED:1024 LOCAL:0 CONSTANT[0]:928 TEXTURE:0 SURFACE:0 SAMPLER:0",
+          "cubin_sha256": "28427bd7566bf12cb2f6085f44374f913f528b43e93392ed734b3141d5334de1",
+          "grid": [
+            96
+          ],
+          "blocks": 96,
+          "threads_per_block": 128,
+          "registers_per_thread": 40,
+          "dynamic_shared_bytes_per_block": 1024,
+          "local_bytes_per_thread": 0,
+          "triton_local_words": 0,
+          "local_load_instructions_static": 0,
+          "local_store_instructions_static": 0,
+          "max_resident_blocks_per_sm": 12,
+          "theoretical_occupancy": 1.0
+        }
+      ]
+    },
+    "sealing-boundary": {
+      "batch": 1,
+      "length": 64,
+      "seed": 17,
+      "layout": "random",
+      "choice": {
+        "splits": 8,
+        "num_warps": 4,
+        "tile_tokens": 64,
+        "grouped": true,
+        "blocked": false
+      },
+      "fallback": false,
+      "launches": [
+        {
+          "kernel": "_append",
+          "cubin_resource_usage": "Resource usage:\n Common:\n  GLOBAL:0\n Function _append:\n  REG:17 STACK:0 SHARED:0 LOCAL:0 CONSTANT[0]:960 TEXTURE:0 SURFACE:0 SAMPLER:0",
+          "cubin_sha256": "ee17eac1d823fb85076ebe4453b39a3686097321e24a02549b83d66afab02252",
+          "grid": [
+            1,
+            2
+          ],
+          "blocks": 2,
+          "threads_per_block": 128,
+          "registers_per_thread": 17,
+          "dynamic_shared_bytes_per_block": 0,
+          "local_bytes_per_thread": 0,
+          "triton_local_words": 0,
+          "local_load_instructions_static": 0,
+          "local_store_instructions_static": 0,
+          "max_resident_blocks_per_sm": 12,
+          "theoretical_occupancy": 1.0
+        },
+        {
+          "kernel": "_decode_grouped",
+          "cubin_resource_usage": "Resource usage:\n Common:\n  GLOBAL:0\n Function _decode_grouped:\n  REG:255 STACK:0 SHARED:1024 LOCAL:0 CONSTANT[0]:1008 TEXTURE:0 SURFACE:0 SAMPLER:0",
+          "cubin_sha256": "a30f3b2756258fe9f1264e6689a59ee22ec2756f61b5f35d92a4da0af808d20c",
+          "grid": [
+            8,
+            2,
+            1
+          ],
+          "blocks": 16,
+          "threads_per_block": 128,
+          "registers_per_thread": 255,
+          "dynamic_shared_bytes_per_block": 22528,
+          "local_bytes_per_thread": 0,
+          "triton_local_words": 0,
+          "local_load_instructions_static": 0,
+          "local_store_instructions_static": 0,
+          "max_resident_blocks_per_sm": 2,
+          "theoretical_occupancy": 0.16666666666666666
+        },
+        {
+          "kernel": "_merge",
+          "cubin_resource_usage": "Resource usage:\n Common:\n  GLOBAL:0\n Function _merge:\n  REG:36 STACK:0 SHARED:1024 LOCAL:0 CONSTANT[0]:928 TEXTURE:0 SURFACE:0 SAMPLER:0",
+          "cubin_sha256": "baf2f620f8831cc2da97ecd5965ee023e7f51ed1dd543cfc673f0c78120a9421",
+          "grid": [
+            12
+          ],
+          "blocks": 12,
+          "threads_per_block": 128,
+          "registers_per_thread": 36,
+          "dynamic_shared_bytes_per_block": 1024,
+          "local_bytes_per_thread": 0,
+          "triton_local_words": 0,
+          "local_load_instructions_static": 0,
+          "local_store_instructions_static": 0,
+          "max_resident_blocks_per_sm": 12,
+          "theoretical_occupancy": 1.0
+        },
+        {
+          "kernel": "_pack",
+          "cubin_resource_usage": "Resource usage:\n Common:\n  GLOBAL:0\n Function _pack:\n  REG:112 STACK:0 SHARED:1024 LOCAL:0 CONSTANT[0]:976 TEXTURE:0 SURFACE:0 SAMPLER:0",
+          "cubin_sha256": "78f9a7ae145a2501fe19254947cde028d19683dbbc3ac28a4b9a5306b4c747cf",
+          "grid": [
+            1,
+            2,
+            2
+          ],
+          "blocks": 4,
+          "threads_per_block": 128,
+          "registers_per_thread": 112,
+          "dynamic_shared_bytes_per_block": 2048,
+          "local_bytes_per_thread": 0,
+          "triton_local_words": 0,
+          "local_load_instructions_static": 0,
+          "local_store_instructions_static": 0,
+          "max_resident_blocks_per_sm": 4,
+          "theoretical_occupancy": 0.3333333333333333
+        }
+      ]
+    }
+  },
+  "environment": "ENV-01"
+}

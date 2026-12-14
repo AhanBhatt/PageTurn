@@ -1,0 +1,67 @@
+{
+  "status": "pass",
+  "kernels_only": false,
+  "python": "3.12.3",
+  "torch": "2.11.0+cu130",
+  "cuda_runtime": "13.0",
+  "triton": "3.6.0",
+  "transformers": "4.57.1",
+  "flashinfer": "0.7.7",
+  "free_bytes": 7338983424,
+  "profile_key": "e8eeda652bc1c49590696afdc395fdd2edaa7ac568911965c994e5243d2d57a8",
+  "qwen_limit_schedule": {
+    "splits": 128,
+    "num_warps": 2,
+    "tile_tokens": 64,
+    "grouped": true,
+    "blocked": true,
+    "generated": false
+  },
+  "smollm2_limit_schedule": {
+    "splits": 64,
+    "num_warps": 2,
+    "tile_tokens": 64,
+    "grouped": true,
+    "blocked": false,
+    "generated": false
+  },
+  "bf16_matmul": {
+    "max_abs": 0.0,
+    "relative_l2": 0.0
+  },
+  "triton_double": "pass",
+  "bf16_prefill": {
+    "max_abs": 0.007462024688720703,
+    "relative_l2": 0.0018174395663663745
+  },
+  "torch.bfloat16_decode_tc_False": {
+    "status": "pass",
+    "backend": "fa2",
+    "max_abs": 0.0015992522239685059,
+    "relative_l2": 0.0016484998632222414
+  },
+  "torch.bfloat16_decode_tc_True": {
+    "status": "pass",
+    "backend": "fa2",
+    "max_abs": 0.0015992522239685059,
+    "relative_l2": 0.0018943396862596273
+  },
+  "torch.float8_e4m3fn_decode_tc_True": {
+    "status": "pass",
+    "backend": "fa2",
+    "max_abs": 0.0023568272590637207,
+    "relative_l2": 0.0020221290178596973
+  },
+  "hf_generation": {
+    "token_ids": [
+      26972,
+      13,
+      151645
+    ],
+    "text": "Four.<|im_end|>",
+    "device": "cuda:0",
+    "dtype": "torch.bfloat16"
+  },
+  "peak_allocated_bytes": 3102258688,
+  "environment": "ENV-01"
+}
