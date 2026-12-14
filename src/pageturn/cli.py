@@ -55,6 +55,9 @@ def parser() -> argparse.ArgumentParser:
     quality.add_argument("action", choices=["conditional-ppl", "retrieval"])
     quality.add_argument("--split", choices=["validation", "test"], required=True)
     quality.add_argument("--include-fp8", action="store_true")
+    report = commands.add_parser("report", help="Build a Markdown technical report from completed runs")
+    report.add_argument("--results", default="artifacts/results")
+    report.add_argument("--output", default="docs/technical_report.md")
     demo = commands.add_parser("demo")
     demo.add_argument("--port", type=int, default=8000)
     for item in (quality, kernels, decode, capacity, tune):
@@ -162,6 +165,10 @@ def main(argv=None) -> int:
             record(path / "raw.jsonl", {"command": command, "exit_code": status})
             if status:
                 raise subprocess.CalledProcessError(status, command)
+        elif cmd == "report":
+            from pageturn.report import build_report
+
+            build_report(Path(args.results), path, Path(args.output))
         elif cmd == "demo":
             import uvicorn
 
