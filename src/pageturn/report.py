@@ -559,6 +559,21 @@ def _telemetry(runs):
                 measure("sm_clock_mhz", median),
             ]
         )
+        if name != "bench-capacity":
+            continue
+        for row in _jsonl(folder / "raw.jsonl"):
+            start, end = row.get("measured_from_utc"), row.get("measured_until_utc")
+            if not start or not end:
+                continue
+            timed = [sample for sample in values if start <= sample["sampled_at_utc"] <= end]
+            summaries.append([
+                f"{name} / {row['backend']}",
+                len(timed),
+                measure("memory_used_mib", values=timed),
+                measure("power_draw_w", values=timed),
+                measure("gpu_temperature_c", values=timed),
+                measure("sm_clock_mhz", median, values=timed),
+            ])
     if not summaries:
         return []
     return [

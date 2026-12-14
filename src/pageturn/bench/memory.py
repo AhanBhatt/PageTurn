@@ -26,6 +26,7 @@ from pageturn.cache.page_pool import CapacityError
 from pageturn.model.generation import generate
 from pageturn.model.loader import load_model
 from pageturn.model.qwen2_runner import Qwen2Runner
+from pageturn.runs import timestamp
 
 
 def _run_capacity(loaded, backend_name: str, budget_bytes: int, case: dict, trace_tokens) -> dict:
@@ -78,7 +79,9 @@ def _run_capacity(loaded, backend_name: str, budget_bytes: int, case: dict, trac
         continuations=continuations,
         check_finite=True,
     )
+    measured_from_utc = timestamp()
     measured = generate(runner, prompts, continuation_length, stop_at_eos=False, continuations=continuations)
+    measured_until_utc = timestamp()
     if measured.final_cache_stats["live_cache_bytes"] != 0:
         raise RuntimeError("Cache did not release all live bytes after the capacity run")
     if measured.last_in_use_cache_stats["reserved_cache_bytes"] > budget_bytes:
@@ -91,6 +94,8 @@ def _run_capacity(loaded, backend_name: str, budget_bytes: int, case: dict, trac
         ),
         "status": "ok",
         "correctness": "functional",
+        "measured_from_utc": measured_from_utc,
+        "measured_until_utc": measured_until_utc,
         "ttft_ms": measured.ttft_ms,
         "median_step_ms": float(np.median(measured.decode_step_ms)),
         "p95_step_ms": float(np.quantile(measured.decode_step_ms, 0.95)),
