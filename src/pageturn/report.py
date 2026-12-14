@@ -219,7 +219,7 @@ def _decode(folder):
             "one warmup per backend. TTFT includes admission, sequential prefix prefill and final-token decode. "
             "Step statistics pool the 255 post-TTFT steps across rounds. Planning is host time already included "
             "in the run. Throughput includes prefill and cleanup. Fallback counts are per run out of 256. "
-            "The frozen table ends at 16,384 visible tokens. Longer steps use non-split attention."
+            "See the recorded dispatch profile for tuning bounds on the measured revision."
         ),
         _table(
             [
@@ -362,7 +362,7 @@ def _kernels(folder):
             "Each ratio is FlashInfer time divided by PageTurn time. Above 1× favors PageTurn. "
             "Suite rows give the median of per-case paired ratios, with equal weight per case. "
             "The 8,192 length occurs in both the main and boundary suites. Fallback indicates the "
-            "non-split default outside the tuned batch or length table."
+            "use of a generated or default schedule outside the measured profile."
         ),
         _table(["Suite", "Cases", "Attention", "Wins", "Combined", "Wins", "Fallback"], summary),
         (
@@ -531,7 +531,7 @@ def _quality(folder, *, ppl):
     steps = [len(s["dispatch_fallback_steps"]) for s in raw if s["backend"] == INT8]
     if steps:
         tables.append(
-            f"PageTurn used the non-split fallback on {sum(steps):,} decode steps "
+            f"PageTurn used a fallback schedule on {sum(steps):,} decode steps "
             f"across {sum(v > 0 for v in steps)} of {len(steps)} inputs."
         )
     return tables
@@ -628,7 +628,8 @@ def _profile_timeline(traces):
                 _profile_value(trace["device_timeline"]["traced_kernel_busy_fraction"], ".1%"),
                 device(BF16, "BatchPrefillWithPagedKVCacheKernel"),
                 device(BF16, "PersistentVariableLengthMergeStatesKernel"),
-                device(INT8, "_decode_paged"), device(INT8, "_merge"), device(INT8, "_pack"),
+                device(INT8, "_decode_grouped" if (INT8, "_decode_grouped") in timing else "_decode_paged"),
+                device(INT8, "_merge"), device(INT8, "_pack"),
             ]
         )
         for backend, summary in trace["host_summary_by_backend"].items():
@@ -670,7 +671,8 @@ def _profile_resources(resources):
     cases = resources.get("cases", {})
     if not cases:
         return []
-    names = {"_append": "Append", "_decode_paged": "Attention", "_merge": "Merge", "_pack": "Seal pack"}
+    names = {"_append": "Append", "_decode_paged": "Attention", "_decode_grouped": "Grouped attention",
+             "_merge": "Merge", "_pack": "Seal pack"}
     fields = (
         "threads_per_block", "registers_per_thread", "dynamic_shared_bytes_per_block", "local_bytes_per_thread",
         "max_resident_blocks_per_sm", "theoretical_occupancy",
@@ -703,11 +705,13 @@ def _profile_resources(resources):
         ),
     ]
     short = next(
-        (launch for launch in cases.get("batch1-short", {}).get("launches", ()) if launch["kernel"] == "_decode_paged"),
+        (launch for launch in cases.get("batch1-short", {}).get("launches", ())
+         if launch["kernel"] in {"_decode_paged", "_decode_grouped"}),
         None,
     )
     long = next(
-        (launch for launch in cases.get("batch1-long", {}).get("launches", ()) if launch["kernel"] == "_decode_paged"),
+        (launch for launch in cases.get("batch1-long", {}).get("launches", ())
+         if launch["kernel"] in {"_decode_paged", "_decode_grouped"}),
         None,
     )
     sms = resources.get("streaming_multiprocessors")
@@ -769,7 +773,8 @@ def _profile_counters(data):
     names = {
         "BatchPrefillWithPagedKVCacheKernel": "Attention",
         "PersistentVariableLengthMergeStatesKernel": "Merge",
-        "_append": "Append", "_decode_paged": "Attention", "_merge": "Merge", "_pack": "Seal",
+        "_append": "Append", "_decode_paged": "Attention", "_decode_grouped": "Grouped attention",
+        "_merge": "Merge", "_pack": "Seal",
     }
     for case in data["profiles"]:
         for launch in case["kernels"]:
@@ -917,14 +922,14 @@ def build_report(root: Path, run_dir: Path, output: Path):
             parts.extend(_quality(folder, ppl=name == "eval-conditional-ppl"))
     if "bench-kernels" in runs:
         parts.extend([
-            "## What the development runs ruled out",
+            "## Historical v1.0 development controls",
             (
                 "At batch 1, splitting every short query added a second launch and a round trip through "
                 "FP32 scratch. On the 512-token development case the best split took 26.86 µs versus "
                 "19.14 µs for one partition. At 8,192 tokens, keeping a single partition took 202.88 µs "
                 "versus 53.19 µs for 16 partitions including merge. Batch 8 still benefited from splitting "
                 "at 8K, though by a smaller margin. The frozen dispatch therefore depends on both batch "
-                "and visible length. These choices come from the original seed-17 "
+                "and visible length. These historical timings come from the original seed-17 "
                 f"[experiment log]({_link(Path('docs/experiments.md'), output)}). "
                 "The tables above use the separate release seeds."
             ),

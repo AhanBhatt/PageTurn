@@ -27,6 +27,12 @@ def verify_summary(path, baseline=False):
     source = ROOT / "baseline" if baseline else RESULTS / "comparison"
     result = summarize(source, read(Path("configs/v11.json")), baseline=baseline)
     expected = read(path)
+    compare_section(result, expected)
+    if not baseline:
+        compare_section(result["preregistered"], expected["preregistered"])
+
+
+def compare_section(result, expected):
     require(result["rounds_sha256"] == expected["rounds_sha256"], "Paired timings changed")
     require(result["commit"] == expected["commit"], "Paired provenance mismatch")
     for section in ("suites", "cases"):

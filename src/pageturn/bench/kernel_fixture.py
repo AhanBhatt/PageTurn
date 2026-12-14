@@ -236,7 +236,7 @@ class KernelFixture:
         )
         return self.output
 
-    def flashinfer(self, use_tensor_cores):
+    def flashinfer(self, use_tensor_cores, *, fixed_split_size=None):
         from flashinfer import BatchDecodeWithPagedKVCacheWrapper
 
         wrapper = BatchDecodeWithPagedKVCacheWrapper(
@@ -246,6 +246,7 @@ class KernelFixture:
             self.indptr, self.flashinfer_ids, self.bf16_tail_lengths, H_Q, H_KV, D, P,
             q_data_type=torch.bfloat16, kv_data_type=torch.bfloat16,
             pos_encoding_mode="NONE", sm_scale=1 / math.sqrt(D),
+            fixed_split_size=fixed_split_size,
         )
 
         def run(copy):

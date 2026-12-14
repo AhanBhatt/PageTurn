@@ -1,6 +1,7 @@
 """Static one-layer CUDA Graph ablation, comparing equally scoped launch modes."""
 
 import argparse
+import hashlib
 import json
 import statistics
 import time
@@ -12,7 +13,7 @@ from tune_v11 import capture
 
 from pageturn.bench.kernel_fixture import KernelFixture
 from pageturn.bench.kernels import _gate
-from pageturn.kernels.dispatch import DecodeDispatch, profile_key
+from pageturn.kernels.dispatch import AUTO_DISPATCH, DecodeDispatch, profile_key
 
 CASES = [(1, 8192), (1, 8193), (4, 8193), (1, 16384), (1, 16385), (1, 24577), (1, 32768)]
 WARMUP = 30
@@ -37,16 +38,18 @@ def launch_for(fixture, mode, dispatch):
         return run, {
             "choice": choice._asdict(), "fused_append": fused, "fallback": fallback,
             "workspace_bytes": scratch.nbytes if scratch is not None else 0,
+            "allocated_scratch_bytes": fixture.scratch.nbytes,
         }
     # Each plan owns its data and temporary storage across both replay modes.
     fixture.flashinfer_workspace = torch.empty_like(fixture.flashinfer_workspace)
-    execute, algorithm, workspace = fixture.flashinfer(mode == "bf16-tc")
+    fixed = 16 if mode == "bf16-tc-16" else None
+    execute, algorithm, workspace = fixture.flashinfer(mode != "bf16-core", fixed_split_size=fixed)
 
     def run():
         fixture.append_bf16(0)
         execute(0)
 
-    return run, {"algorithm": algorithm, "workspace_bytes": workspace}
+    return run, {"algorithm": algorithm, "workspace_bytes": workspace, "fixed_split_size": fixed}
 
 
 def timed(launches, records):
@@ -94,11 +97,10 @@ def compare(records):
     return results
 
 
-def benchmark(batch, length, device):
+def benchmark(batch, length, device, dispatch):
     fixture = KernelFixture([length] * batch, 17, "random", 0, device, tune=True)
-    dispatch = DecodeDispatch(device)
     launches, records = [], []
-    for backend in ("pageturn-int8", "bf16-tc", "bf16-core"):
+    for backend in ("pageturn-int8", "bf16-tc", "bf16-core", "bf16-tc-16"):
         bf16 = backend != "pageturn-int8"
         eager, details = launch_for(fixture, backend, dispatch)
         expected = fixture.expected_bf16 if bf16 else fixture.expected_mixed
@@ -112,6 +114,7 @@ def benchmark(batch, length, device):
             records.append({
                 "backend": backend, "mode": mode, "correctness": "passed", **errors, **details,
                 "cache_bytes": fixture.cache_bytes(bf16),
+                "logical_bytes": fixture.bf16_live_bytes if bf16 else fixture.int8_live_bytes,
                 "seals": 0 if bf16 else fixture.seal_slots.numel(),
                 "wall_us": [], "events_us": [],
             })
@@ -123,11 +126,14 @@ def benchmark(batch, length, device):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=Path("artifacts/v1.1/tuning/graph.json"))
+    parser.add_argument("--profile", type=Path, default=AUTO_DISPATCH)
     parser.add_argument("--environment", default="local")
     args = parser.parse_args()
     device = torch.device("cuda")
+    dispatch = DecodeDispatch(device, args.profile)
     results = {
         "environment": args.environment, "profile_key": profile_key(device), "seed": 17,
+        "profile_sha256": hashlib.sha256(args.profile.read_bytes()).hexdigest(),
         "geometry": [12, 2, 128, 32768], "page_size": 64, "layout": "permuted HND",
         "scope": "single layer, preplanned static append, attention, merge and any final seal",
         "excludes": "metadata, host planning, graph setup, transformer, allocation of arenas",
@@ -137,7 +143,7 @@ def main():
     torch.set_float32_matmul_precision("highest")
     with torch.cuda.stream(torch.cuda.Stream()):
         for batch, length in CASES:
-            case = benchmark(batch, length, device)
+            case = benchmark(batch, length, device, dispatch)
             print(batch, length, case["ratios"], flush=True)
             results["cases"].append(case)
     args.output.parent.mkdir(exist_ok=True, parents=True)

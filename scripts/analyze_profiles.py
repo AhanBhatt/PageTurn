@@ -234,9 +234,11 @@ def validate_steps(ranges, matched, meta):
             require(names == observed_baseline, "FlashInfer kernel sequence changed within capture")
         else:
             require(names == page_turn, f"unexpected PageTurn kernel sequence: {names}")
-            require(launches[1]["grid_xyz"] == (meta["batch"], 12, splits),
-                    "PageTurn decode grid does not match recorded batch, query heads and splits")
-            require(launches[0]["grid_xyz"] == (meta["batch"], 2, 1), "unexpected BF16 append grid")
+            decode = launches[0 if meta.get("fused_append") else 1]
+            grid = (splits, 2, meta["batch"]) if meta["dispatch"].get("grouped") else (meta["batch"], 12, splits)
+            require(decode["grid_xyz"] == grid, "PageTurn grid differs from the selected schedule")
+            if not meta.get("fused_append"):
+                require(launches[0]["grid_xyz"] == (meta["batch"], 2, 1), "unexpected BF16 append grid")
             if meta["seal_events_per_step"]:
                 require(launches[-1]["grid_xyz"] == (meta["seal_events_per_step"], 2, 2),
                         "unexpected seal grid")

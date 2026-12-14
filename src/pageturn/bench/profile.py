@@ -180,7 +180,10 @@ def _capture_status(tool, binary, report, log, stats, case):
     if result.returncode:
         return f"Profiler import failed with exit code {result.returncode}"
     table = stats.read_text(encoding="utf-8", errors="replace")
-    required = ["_decode_paged", "_append"]
+    # FlashInfer still launches a separate append when PageTurn forwards the new row.
+    metadata = next((json.loads(line) for line in output.splitlines() if line.startswith('{"case":')), {})
+    grouped = metadata.get("dispatch", {}).get("grouped", False)
+    required = ["_decode_grouped" if grouped else "_decode_paged", "_append"]
     if case == "sealing-boundary":
         required.append("_pack")
     if tool == "nsys":

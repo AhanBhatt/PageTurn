@@ -1,0 +1,25 @@
+{
+  "environment": "ENV-01",
+  "profile_key": "e8eeda652bc1c49590696afdc395fdd2edaa7ac568911965c994e5243d2d57a8",
+  "seed": 17,
+  "sources": {
+    "scripts/tune_v11.py": "6174b59c31bee2dfc523a0e8eddd2714efe9c423c647fd0f1df2fcca285bca95",
+    "configs/dispatch.json": "1f41488c782dcc5b78292dd314dc39421bdaef13ffebdc33bfa8c8aac8a815de",
+    "src/pageturn/kernels/__init__.py": "02783d8ad828354d13982cc64634a85b690e0d2389eca66cf484a3585de224a6",
+    "src/pageturn/kernels/append.py": "95009ca37f2f6a5fdb0b1c922e21eb5c71b7f8a3c16647f40c0d0016cbd5f156",
+    "src/pageturn/kernels/decode.py": "8dffa858691ad1466c1d6edd42dfeb015c38f64343afa06289f7fec5188685d0",
+    "src/pageturn/kernels/dispatch.py": "9696951d535c11f1b4076419f4d6498d03cc80227288cf5500edf9bf3c569a0f",
+    "src/pageturn/kernels/grouped.py": "7e447dbcca326e8a2b6e6eaf307d1d17651ca62cb20a7e2596d41232d10f01f2",
+    "src/pageturn/kernels/merge.py": "c4b151255b3d3ed6bbb9de06213fa3d48f387f69f900c4e6ccc42be22517cb8c",
+    "src/pageturn/kernels/seal.py": "891127fbc71e90c863c7638ef9ba9c5f4c92ca80ce46255f8e894c5ac478078f"
+  },
+  "warmup": 25,
+  "rounds": 7,
+  "repetitions": 25,
+  "page_size": 64,
+  "precision": "BF16 projections, tail and output, INT8 K/V, FP32 scales and accumulation",
+  "layout": "permuted HND, uniform lengths per batch",
+  "timing": "CUDA events, alternating single-layer graph replay, static warm cache",
+  "selection": "Retain a change only if its median is more than 2% below the control.",
+  "scope": "append + attention + merge where split, excluding seal, host planning and metadata commit"
+}
