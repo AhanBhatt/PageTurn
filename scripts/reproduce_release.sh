@@ -265,9 +265,9 @@ else
     gate flashinfer-modes python scripts/compare_flashinfer_decode.py --output "$attempt/environment/flashinfer-bf16-modes.json"
     gate tune pageturn tune --config configs/tune.yaml
 fi
-collect kernels pageturn bench kernels --config configs/release.yaml
-collect decode pageturn bench decode --config configs/release.yaml
-collect capacity pageturn bench capacity --cache-budget-mib 512
+collect kernels python scripts/sample_device.py --interval-ms 1000 -- pageturn bench kernels --config configs/release.yaml
+collect decode python scripts/sample_device.py --interval-ms 1000 -- pageturn bench decode --config configs/release.yaml
+collect capacity python scripts/sample_device.py --interval-ms 1000 -- pageturn bench capacity --cache-budget-mib 512
 
 quality_options=()
 if "$include_fp8"; then quality_options+=(--include-fp8); fi

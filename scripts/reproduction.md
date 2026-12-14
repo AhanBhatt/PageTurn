@@ -29,7 +29,10 @@ kernel and model benchmarks, the 512 MiB admission comparison, and
 both paired quality evaluations. It collects profiling data, records
 the two viewer presets, builds a Markdown report, renders the video,
 and runs the CPU-only result verifier. Every GPU command runs
-sequentially.
+sequentially. Each timing command uses the independent NVIDIA sampler.
+It records one device-wide sample per second where available. The
+original capacity trial predates the sampler and reports allocator
+peaks and device admission figures in its raw record.
 
 Use `--include-fp8` for the separately labeled FlashInfer FP8 quality
 path. Doctor records its own optional FP8 check in either case.
